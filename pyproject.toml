@@ -39,7 +39,7 @@ build = ["pyinstaller==6.22.3"]
 dev = [
     {include-group = "build"},
     "PySide6-Essentials==6.12.0",
-    "black==26.10.1",
+    "black==26.12.0",
     "build==1.6.1",
     "coverage==7.17.5",
     "hypothesis==6.170.22",
