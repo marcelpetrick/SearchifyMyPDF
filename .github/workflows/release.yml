@@ -5,7 +5,8 @@
 #   linux    full ./localPipeline.sh (tests, coverage, binary, packaged E2E, Docker)
 #   native   Windows + macOS executables, smoke-tested on their runners (native.yml)
 #   publish  one release: Linux, Windows, macOS executables, inventories, wheel, source,
-#            LICENSE, RELEASE_NOTES.md and SHA256SUMS over all of them.
+#            LICENSE, RELEASE_NOTES.md and SHA256SUMS over all of them. Plain tags are
+#            also signed (SHA256SUMS.sig) if the secret UPDATE_SIGNING_KEY exists.
 #            Tags with a pre-release suffix (v1.2.3-alpha.1) become public pre-releases,
 #            plain tags (v1.2.3) the "latest" release.
 #   verify   the publish job checks the release it created (drafts too); for public
@@ -102,6 +103,13 @@ jobs:
             --jq '[.[] | .tagName | select(. != env.GITHUB_REF_NAME)][0] // ""' \
             | sed -E 's/^v//; s/-.*$//')"
           scripts/prepare_release.sh "${{ needs.linux.outputs.version }}" dist/release "${previous}"
+      - name: Sign SHA256SUMS for the self-update (only if the secret exists)
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: |
+          tag=""
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then tag="${GITHUB_REF_NAME}"; fi
+          scripts/sign_release.sh dist/release "${tag}"
       - name: Create the release
         id: release
         env:

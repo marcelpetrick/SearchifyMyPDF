@@ -69,6 +69,8 @@ from searchify_pdf.storage.settings_repository import (
     SettingsSaveError,
 )
 from searchify_pdf.storage.statistics import StatisticsRepository
+from searchify_pdf.updater.problems import UpdateError, UpdateProblem
+from searchify_pdf.updater.service import CONFIRM_FLAG, SelfUpdater, confirm_current_start
 
 EXIT_OK, EXIT_FAILED, EXIT_USAGE, EXIT_ACTION_REQUIRED = 0, 1, 2, 3
 OUTPUT_CHOICES = {
@@ -149,6 +151,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="ask GitHub whether a newer release exists (one HTTPS request; nothing is "
         "downloaded or installed)",
     )
+    parser.add_argument(
+        "--update",
+        action="store_true",
+        help="check for a newer release and, after you confirm, download, verify and "
+        "install it (packaged executables only)",
+    )
+    parser.add_argument(CONFIRM_FLAG, action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--gui-smoke-test", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument(
         "--install-desktop-entry",
@@ -478,6 +487,50 @@ def report_update(result: UpdateCheck, language: UiLanguage, stdout: TextIO) -> 
     return EXIT_FAILED if result.status is UpdateStatus.FAILED else EXIT_OK
 
 
+def self_update(
+    result: UpdateCheck,
+    updater: SelfUpdater,
+    language: UiLanguage,
+    *,
+    interactive: bool,
+    stdin: TextIO,
+    stdout: TextIO,
+) -> int:
+    """``--update``: install a newer release after a confirmation on the terminal (ADR 0019)."""
+    code = report_update(result, language, stdout)
+    if result.status is not UpdateStatus.NEWER:
+        return code
+
+    def say(key: str, **values: object) -> None:
+        stdout.write(tr(key, language, **values) + "\n")
+        stdout.flush()
+
+    problem = updater.problem()
+    if problem is not None:
+        say(f"update.problem.{problem.value}")
+        return EXIT_FAILED
+    if not interactive:
+        say("update.cli.needs_terminal")
+        return EXIT_ACTION_REQUIRED
+    stdout.write(tr("update.cli.confirm", language, latest=result.latest))
+    stdout.flush()
+    if stdin.readline().strip().lower() not in {"y", "yes", "j", "ja"}:
+        say(f"update.problem.{UpdateProblem.CANCELLED.value}")
+        return EXIT_OK
+    say("update.cli.downloading", latest=result.latest)
+    try:
+        updater.stage(result.latest)
+        say("update.installing")
+        updater.install([CONFIRM_FLAG])
+    except UpdateError as error:
+        say(f"update.problem.{error.problem.value}")
+        if error.detail:
+            stdout.write(f"  {error.detail}\n")
+        return EXIT_FAILED
+    say("update.cli.installed", latest=result.latest)
+    return EXIT_OK
+
+
 def _default_engine() -> OcrEngine:
     from searchify_pdf.engines.ocrmypdf_engine import OcrmypdfEngine
 
@@ -492,6 +545,7 @@ def main(
     engine_factory: Callable[[], OcrEngine] = _default_engine,
     gui_launcher: Callable[[Settings, list[Path], Path], int] | None = None,
     update_checker: Callable[[], UpdateCheck] = check_for_update,
+    updater_factory: Callable[[], SelfUpdater] = SelfUpdater,
 ) -> int:
     stdin = stdin or sys.stdin
     stdout = stdout or sys.stdout
@@ -529,6 +583,18 @@ def main(
         return store_in_profile(settings, home, stdout)
     if args.check_update:
         return report_update(update_checker(), settings.ui_language, stdout)
+    if args.update:
+        return self_update(
+            update_checker(),
+            updater_factory(),
+            settings.ui_language,
+            interactive=not args.non_interactive and is_terminal(stdin),
+            stdin=stdin,
+            stdout=stdout,
+        )
+    if args.confirm_update:
+        confirm_current_start()
+        return EXIT_OK
     if args.gui_smoke_test:
         from searchify_pdf.ui.app import smoke_test
 
@@ -540,6 +606,7 @@ def main(
 
             gui_launcher = run_gui
         return gui_launcher(settings, list(args.paths), app_dir)
+    confirm_current_start()  # the window does this itself once it is shown
     if not args.paths:
         parser.print_help(stdout)
         return EXIT_USAGE

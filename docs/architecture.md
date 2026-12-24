@@ -26,9 +26,9 @@ C4Context
 ```
 
 Documents never leave the computer: no account, no telemetry, no upload. The only network
-request is the user-triggered update check (ADR 0014), which sends nothing but a generic
-client name. Optional statistics are
-stored beside the application.
+access is the user-triggered update check (ADR 0014) and, once a signing key is built in and
+the user confirms, the download of that update (ADR 0019). Both send nothing but a generic
+client name. Optional statistics are stored beside the application.
 
 ## C2 — Containers (deployable units)
 
@@ -76,6 +76,7 @@ flowchart LR
         SLOC["storage/settings_location — portable / opted-in profile (ADR 0012)"]
         STATS["storage/statistics"]
         LOCK["storage/locks — per-target lock, stale recovery"]
+        UPD["updater/ — signature, download, swap, restart, rollback (ADR 0019)"]
     end
     UI --> WF
     CLI --> WF
@@ -97,6 +98,10 @@ flowchart LR
     CLI --> SLOC
     SLOC --> SREPO
     SLOC --> PLAT
+    UI --> UPD
+    CLI --> UPD
+    UPD --> PLAT
+    UPD --> LOCK
     PLAT -.-> UI
 ```
 

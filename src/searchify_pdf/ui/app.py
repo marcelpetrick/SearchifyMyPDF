@@ -29,6 +29,7 @@ from searchify_pdf.storage.settings_location import SettingsHome, current_settin
 from searchify_pdf.storage.settings_repository import SettingsRepository
 from searchify_pdf.ui.main_window import FileOpenFilter, MainWindow
 from searchify_pdf.ui.theme import apply_theme
+from searchify_pdf.updater.service import confirm_current_start
 
 
 def _default_engine() -> OcrEngine:
@@ -131,4 +132,5 @@ def run_gui(settings: Settings, paths: list[Path], app_dir: Path) -> int:  # pra
         run_in_background(app, window)
     else:
         window.show()
+    QTimer.singleShot(0, confirm_current_start)  # the event loop runs: this version works
     return int(app.exec())

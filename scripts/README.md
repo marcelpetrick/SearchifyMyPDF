@@ -14,10 +14,12 @@ repository root themselves.
 | `fetch_tessdata.sh` | Download pinned, checksum-verified Tesseract eng/deu/osd data plus the configs OCRmyPDF needs. |
 | `install_ci_dependencies.sh` | Install Tesseract and Qt runtime libraries on a Debian/Ubuntu CI runner. |
 | `build_linux_binary.sh` | Build the self-contained one-file Linux x86-64 executable (PyInstaller in an Ubuntu 22.04 container) plus checksum and component inventory into `dist/binary/`. |
-| `e2e_packaged.sh` | Run `tests/e2e` against the built executable inside clean, offline Ubuntu 22.04 containers (no Python, no Tesseract). |
+| `e2e_packaged.sh` | Run `tests/e2e` against the built executable inside clean, offline Ubuntu 22.04 containers (no Python, no Tesseract). The self-update test also builds an older test version with `build_linux_binary.sh`. |
 | `generate_inventory.py` | Generate the component inventory and collect license texts from the actual build environment (Python dists, Qt, Tesseract + linked native libraries via dpkg, language data). |
 | `build_native_binary.sh` | Build and smoke-test the one-file executable on a Windows or macOS runner (Tesseract from Chocolatey/Homebrew, tessdata pinned, inventory, PyInstaller, then version/licenses/GUI drop/CLI OCR with the system Tesseract hidden). Used by `native.yml`. |
 | `verify_release.sh` | Download a GitHub release (drafts too, with a write token), check `SHA256SUMS`, require Linux, Windows and macOS executables and run the Linux one. Used by `release.yml`. |
+| `sign_release.sh` | Sign `SHA256SUMS` of a prepared release for the self-update when `UPDATE_SIGNING_KEY` is set and the tag is a final version; otherwise do nothing. Used by `release.yml`; see [`docs/release-signing.md`](../docs/release-signing.md). |
+| `verify_update_signature.sh` | Check `SHA256SUMS.sig` against the public keys built into the app. |
 | `prepare_release.sh` | Collect the tested executables of all platforms present in `dist/binary` (Linux required; Windows/macOS from the native builds), inventories, wheel, sdist and license into a release folder with `SHA256SUMS` and generated release notes (no rebuild). |
 | `docker_smoke.sh` | Build the CLI Docker image and smoke-test it offline on a synthetic folder (output, OCR words, unchanged original, exit code 3 for Ask). |
 | `run_mutation.sh` | Run mutmut on the core modules and enforce the mutation-score threshold (default 95 %); report in `reports/mutation.txt`. |

@@ -22,6 +22,7 @@ classifiers = [
 ]
 dynamic = ["version"]
 dependencies = [
+    "cryptography==51.0.1",
     "ocrmypdf==17.16.0",
     "pikepdf==10.19.0",
     "pypdfium2==5.16.0",
@@ -144,6 +145,7 @@ do_not_mutate = [
     "src/searchify_pdf/cli/*",
     "src/searchify_pdf/engines/*",
     "src/searchify_pdf/platform/*",
+    "src/searchify_pdf/updater/*",  # replaces files and starts processes
     "src/searchify_pdf/i18n.py",
     "src/searchify_pdf/__main__.py",
     "src/searchify_pdf/_version.py",

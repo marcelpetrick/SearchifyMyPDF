@@ -42,6 +42,8 @@ Stage 1 checks the version, and the user installs the update:
   so the window stays responsive and closing it never waits for the network.
 
 ## Stage 2 (later, after #12)
+Implemented by [ADR 0019](0019-self-update.md), which replaces the outline below.
+
 "Download and restart": pick the asset for this OS and architecture, verify
 `SHA256SUMS` **and** a signature with an embedded public key, write the new file beside
 the running one, then swap it in. Linux and macOS use an atomic `os.replace` followed by

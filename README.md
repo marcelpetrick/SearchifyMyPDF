@@ -76,6 +76,12 @@ modified, and no Python or OCR installation is needed.
   request to GitHub's public release API, and if a newer version exists, the download page
   opens in your browser. Nothing is downloaded or installed automatically
   ([ADR 0014](docs/adr/0014-user-triggered-update-check.md)).
+- **Self-update, prepared but not active yet:** once the project's public signing key is
+  built in, the packaged executables can, after you confirm, download the new version,
+  check its signature and checksum, replace themselves and restart; if the new version does
+  not start, the previous one is put back ([ADR 0019](docs/adr/0019-self-update.md)). Until
+  then, *Check for updates* opens the download page. Docker and Python installations are
+  updated the way they were installed.
 
 ## Install and use
 
@@ -123,6 +129,7 @@ searchify-pdf --cli --non-interactive --on-existing-output skip ~/Scans
 searchify-pdf --cli --on-existing-text replace --languages eng --jobs 4 report.pdf
 searchify-pdf --cli --password-file passwords.txt --process-restricted ~/Statements
 searchify-pdf --check-update                                 # is a newer release out?
+searchify-pdf --update                                       # … and install it after a confirmation
 searchify-pdf --licenses | --version | --help
 ```
 

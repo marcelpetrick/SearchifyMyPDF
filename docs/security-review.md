@@ -2,7 +2,8 @@
 
 The initial review covered version 0.16.x on 2026-11-10. At that point, the packaged
 Linux executable, CLI and Docker image ran native PDF and image parsers with the
-process's ordinary privileges. Rows 16–17 describe the sandboxing added since then.
+process's ordinary privileges. Rows 16–17 describe the sandboxing
+and rows 18–21 the self-update added since then.
 
 | # | Area | Finding / threat | Mitigation | Evidence |
 | --- | --- | --- | --- | --- |
@@ -23,8 +24,19 @@ process's ordinary privileges. Rows 16–17 describe the sandboxing added since 
 | 15 | Update check | Unwanted network traffic, spoofed answer, opening a hostile URL | Only on explicit request; one GET with a generic client name; TLS verified against the OS store; answer size-capped and schema-checked; pre-releases ignored; only this project's release URLs (https) are opened; nothing downloaded (ADR 0014) | `test_updates.py`, `test_open_url`, `test_check_for_updates`, native smoke step 6 |
 | 16 | Native parser exploit | A crafted PDF/image takes over qpdf, Leptonica or Tesseract in the worker and damages or sends away the user's files | The worker applies the platform restrictions in ADR 0016 before parsing. Linux uses Landlock and seccomp. macOS uses Seatbelt with read restrictions in covered user-data locations. Windows uses Low integrity to restrict writes. The worker opens the output handle before applying sandbox restrictions. | `test_sandbox.py` checks the kernel restrictions in a child process. Native runners and Linux CI run the OCR integration tests. |
 | 17 | Parser exploit in the application | A crafted PDF takes over qpdf or PDFium while the application inspects, validates, renders or re-encrypts it | A long-lived PDF service receives document bytes over a pipe and applies the platform restrictions in ADR 0017. The client bounds and type-checks replies. A crash or timeout fails one document. | `test_pdf_service.py` (invalid answers, crash, timeout, real sandboxed service) |
+| 18 | Self-update: tampered release | Someone who can change a release, or intercepts the download, makes users run their executable | `SHA256SUMS` must carry an Ed25519 signature by a public key built into the app; signature, then file name, then hash are checked before the file becomes executable or replaces anything. No key is built in yet, so self-update is off (ADR 0019) | `test_updater_trust.py`, `test_untrusted_releases_change_nothing`, `test_packaged_update.py` (real executables), `test_attacks_never_run_or_replace_anything`, `test_release_signing.py` |
+| 19 | Self-update: downgrade and version confusion | A genuine but old or test build is offered as the new version | Only a higher version is accepted; the signed list must contain the exact file name with version, OS and architecture; only plain `vX.Y.Z` tags are signed, since test builds carry the final version number | `test_downgrade_and_unusable_versions_are_refused`, `test_only_final_versions_are_signed` |
+| 20 | Self-update: interruption | Power loss, full disk, a second instance or a broken new version leaves no working app | Same-folder atomic renames, journal, lock; the previous version stays until the new one confirmed its start, and is put back when the new one ends early; other running copies stop the update; the updater never kills a process | `test_power_loss_between_steps`, `test_power_loss_before_the_swap`, `test_power_loss_after_the_swap`, `test_new_version_that_fails_is_rolled_back` |
+| 21 | Self-update: unwanted or unbounded traffic | Downloads without consent, endless or redirected transfers | Explicit request plus confirmation (never without a terminal on the command line); URLs built by the app; HTTPS-only redirects, OS certificate store, size and time limits, Cancel | `test_never_without_a_terminal`, `test_download_limits`, `test_redirects_must_stay_on_https` |
 
 Residual risks (tracked as issues): memory-safety bugs in native parsers. The OCR worker
 and the PDF service are sandboxed on every platform (rows 16–17, ADRs 0016–0017). On
 Windows the sandbox only blocks writes: a compromised parser there can still read the
 user's files and use the network (#13). No binary signing yet (#12).
+
+Self-update (rows 18–21): whoever holds the private signing key, or can run the release
+workflow with its secret, can sign an update; `docs/release-signing.md` lists the
+protections. An attacker who controls the release page can withhold updates, which the app
+cannot notice. A process of the same user that can write to the app folder can replace the
+executable without any updater. Copies running under another user account may be invisible
+to the check for other instances.

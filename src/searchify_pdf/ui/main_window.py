@@ -77,6 +77,7 @@ from searchify_pdf.storage.settings_repository import (
 )
 from searchify_pdf.storage.statistics import StatisticsError, StatisticsRepository, describe
 from searchify_pdf.ui.batch_thread import BatchThread
+from searchify_pdf.ui.self_update import UpdateInstaller
 from searchify_pdf.ui.theme import apply_theme
 
 KNOWN_LANGUAGES = ("eng", "deu")
@@ -189,6 +190,7 @@ class MainWindow(QMainWindow):
         self.update_bridge = _UpdateBridge(self)
         self.update_bridge.checked.connect(self._on_update_checked)
         self.update_checking = False
+        self.update_installer = UpdateInstaller(self)
         self._updating_form = False
 
         self.setWindowTitle(APP_NAME)
@@ -644,7 +646,7 @@ class MainWindow(QMainWindow):
         return self.run_overrides or self.saved
 
     def start(self) -> None:
-        if self.running or not self.queue:
+        if self.running or self.update_installer.installing or not self.queue:
             return
         self.rows.clear()
         self.table.setRowCount(0)
@@ -1161,6 +1163,8 @@ class MainWindow(QMainWindow):
         self.update_button.setEnabled(True)
         self.update_button.setText(self.t("button.check_update"))
         if result.status is UpdateStatus.NEWER:
+            if self.update_installer.offer(result):
+                return
             answer = self.message(
                 QMessageBox.Icon.Question,
                 APP_NAME,

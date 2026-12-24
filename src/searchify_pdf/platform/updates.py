@@ -58,7 +58,7 @@ def parse_version(text: str) -> tuple[int, int, int] | None:
     return major, minor, patch
 
 
-def _tls_context() -> ssl.SSLContext:
+def tls_context() -> ssl.SSLContext:
     import truststore
 
     return truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
@@ -75,7 +75,7 @@ def fetch_latest(
             "User-Agent": f"{APP_ID}/{__version__}",
         },
     )
-    with urlopen(request, timeout=TIMEOUT_SECONDS, context=_tls_context()) as response:
+    with urlopen(request, timeout=TIMEOUT_SECONDS, context=tls_context()) as response:
         payload = response.read(MAX_RESPONSE_BYTES + 1)
     if len(payload) > MAX_RESPONSE_BYTES:
         raise ValueError("answer too large")

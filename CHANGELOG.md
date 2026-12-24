@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.28.0 — 2026-12-24
+
+- feat(update): signed self-update with verification, restart and rollback; inactive until a public key is built in (#2)
+
 ## 0.27.10 — 2026-12-24
 
 - fix(security): make PIL.ImageMath unimportable in the processes that parse documents (CVE-2026-137940)

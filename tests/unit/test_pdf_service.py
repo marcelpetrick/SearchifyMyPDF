@@ -149,6 +149,7 @@ def test_a_hanging_service_is_killed_and_replaced(tmp_path: Path) -> None:
         hang.script.write_text(hang.script.read_text().replace("time.sleep(60)", ""))
         good = 'answer({"ok": True, "result": {"value": 7}})'
         hang.script.write_text(hang.script.read_text() + good)
+        service.timeout_seconds = 60  # starting Python alone can take 0.5 s on a busy machine
         assert service.call("count_pages", {}, [b"%PDF"]) == ({"value": 7}, [])
     finally:
         service.close()

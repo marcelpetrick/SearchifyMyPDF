@@ -440,6 +440,111 @@ MESSAGES: dict[str, dict[UiLanguage, str]] = {
         EN: "Searchify PDF {latest} is available (you have {current}): {url}",
         DE: "Searchify PDF {latest} ist verfügbar (installiert: {current}): {url}",
     },
+    # --- self-update (ADR 0019) ---------------------------------------------------------
+    "update.offer": {
+        EN: "Searchify PDF {latest} is available (you have {current}).\n\nDownload, verify and install it now? Searchify PDF then restarts. Your settings are kept.",
+        DE: "Searchify PDF {latest} ist verfügbar (installiert: {current}).\n\nJetzt herunterladen, prüfen und installieren? Searchify PDF startet danach neu. Ihre Einstellungen bleiben erhalten.",
+    },
+    "update.downloading": {
+        EN: "Downloading and verifying Searchify PDF {latest}…",
+        DE: "Searchify PDF {latest} wird heruntergeladen und geprüft…",
+    },
+    "update.installing": {
+        EN: "Installing and starting the new version…",
+        DE: "Die neue Version wird installiert und gestartet…",
+    },
+    "update.stopped": {
+        EN: "{problem}\n\nOpen the download page in your browser?",
+        DE: "{problem}\n\nDownload-Seite im Browser öffnen?",
+    },
+    "update.cli.confirm": {
+        EN: "Download, verify and install {latest} now? [y/N]: ",
+        DE: "{latest} jetzt herunterladen, prüfen und installieren? [j/N]: ",
+    },
+    "update.cli.needs_terminal": {
+        EN: "Installing an update needs your confirmation on a terminal.",
+        DE: "Die Installation eines Updates muss im Terminal bestätigt werden.",
+    },
+    "update.cli.downloading": {
+        EN: "Downloading and verifying {latest}…",
+        DE: "{latest} wird heruntergeladen und geprüft…",
+    },
+    "update.cli.installed": {
+        EN: "Searchify PDF {latest} is installed. The next start uses it.",
+        DE: "Searchify PDF {latest} ist installiert und wird ab dem nächsten Start verwendet.",
+    },
+    "update.problem.not_configured": {
+        EN: "This build cannot install updates itself. Please use the download page.",
+        DE: "Diese Version kann Updates nicht selbst installieren. Bitte die Download-Seite verwenden.",
+    },
+    "update.problem.not_packaged": {
+        EN: "Only the downloadable executable can update itself. Update this installation the way you installed it.",
+        DE: "Nur das heruntergeladene Programm kann sich selbst aktualisieren. Aktualisieren Sie diese Installation so, wie Sie sie installiert haben.",
+    },
+    "update.problem.unsupported_platform": {
+        EN: "Updates cannot be installed automatically on this system. Please use the download page.",
+        DE: "Auf diesem System können Updates nicht automatisch installiert werden. Bitte die Download-Seite verwenden.",
+    },
+    "update.problem.folder_not_writable": {
+        EN: "The app folder is read-only, so the update cannot be installed there.",
+        DE: "Der Programmordner ist schreibgeschützt; das Update kann dort nicht installiert werden.",
+    },
+    "update.problem.busy": {
+        EN: "PDFs are being processed. Update when they are finished.",
+        DE: "Es werden gerade PDFs verarbeitet. Bitte danach aktualisieren.",
+    },
+    "update.problem.in_progress": {
+        EN: "Another Searchify PDF is already installing an update.",
+        DE: "Ein anderes Searchify PDF installiert bereits ein Update.",
+    },
+    "update.problem.other_instance": {
+        EN: "Searchify PDF is running more than once. Close the other windows and commands, then try again.",
+        DE: "Searchify PDF läuft mehrfach. Schließen Sie die anderen Fenster und Befehle und versuchen Sie es erneut.",
+    },
+    "update.problem.cancelled": {
+        EN: "Update cancelled. Nothing was changed.",
+        DE: "Update abgebrochen. Es wurde nichts geändert.",
+    },
+    "update.problem.not_newer": {
+        EN: "The offered version is not newer than the installed one. Nothing was changed.",
+        DE: "Die angebotene Version ist nicht neuer als die installierte. Es wurde nichts geändert.",
+    },
+    "update.problem.download_failed": {
+        EN: "The download failed. Nothing was changed.",
+        DE: "Der Download ist fehlgeschlagen. Es wurde nichts geändert.",
+    },
+    "update.problem.bad_signature": {
+        EN: "The signature of the update is not valid. The download was rejected and nothing was changed.",
+        DE: "Die Signatur des Updates ist ungültig. Der Download wurde verworfen, es wurde nichts geändert.",
+    },
+    "update.problem.not_in_release": {
+        EN: "The signed file list does not contain this version for your system. Nothing was changed.",
+        DE: "Die signierte Dateiliste enthält diese Version für Ihr System nicht. Es wurde nichts geändert.",
+    },
+    "update.problem.bad_checksum": {
+        EN: "The downloaded file is damaged or was altered. It was deleted and nothing was changed.",
+        DE: "Die heruntergeladene Datei ist beschädigt oder wurde verändert. Sie wurde gelöscht, es wurde nichts geändert.",
+    },
+    "update.problem.disk_full": {
+        EN: "There is not enough free disk space for the update. Nothing was changed.",
+        DE: "Für das Update ist nicht genug Speicherplatz frei. Es wurde nichts geändert.",
+    },
+    "update.problem.write_failed": {
+        EN: "The update could not be written to the app folder. The installed version was kept.",
+        DE: "Das Update konnte nicht in den Programmordner geschrieben werden. Die installierte Version wurde beibehalten.",
+    },
+    "update.problem.rolled_back": {
+        EN: "The new version did not start. The previous version was restored.",
+        DE: "Die neue Version ist nicht gestartet. Die vorherige Version wurde wiederhergestellt.",
+    },
+    "update.problem.unconfirmed": {
+        EN: "The new version is installed but has not reported a successful start yet. Close this window. If the new version does not work, start the file ending in “.before-update” to go back.",
+        DE: "Die neue Version ist installiert, hat aber noch keinen erfolgreichen Start gemeldet. Schließen Sie dieses Fenster. Falls die neue Version nicht funktioniert, starten Sie die Datei mit der Endung „.before-update“, um zurückzukehren.",
+    },
+    "update.problem.rollback_failed": {
+        EN: "The new version did not start and the previous one could not be restored automatically. Start the file ending in “.before-update” to go back.",
+        DE: "Die neue Version ist nicht gestartet und die vorherige konnte nicht automatisch wiederhergestellt werden. Starten Sie die Datei mit der Endung „.before-update“, um zurückzukehren.",
+    },
     "launcher.failed": {
         EN: "Could not add launcher: {error}",
         DE: "Starter konnte nicht hinzugefügt werden: {error}",

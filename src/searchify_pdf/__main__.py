@@ -3,7 +3,8 @@
 """Process entry point for ``searchify-pdf``, ``python -m searchify_pdf`` and the frozen app.
 
 The engine-worker and PDF-service flags are handled first, before any UI import, so the
-packaged executable can run its child processes without relaunching the GUI.
+packaged executable can run its child processes without relaunching the GUI. A previous
+version kept by a self-update puts itself back before anything else runs (ADR 0019).
 """
 
 from __future__ import annotations
@@ -12,6 +13,8 @@ import os
 import sys
 from collections.abc import Sequence
 from pathlib import Path
+
+BEFORE_UPDATE = ".before-update"  # updater.swap.PREVIOUS, kept import-free
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -31,6 +34,12 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         bundle = getattr(sys, "_MEIPASS", None)
         configure_bundled_runtime(os.environ, Path(bundle) if bundle else None)
+        if BEFORE_UPDATE in Path(sys.executable).name:
+            from searchify_pdf.updater.service import continue_as_restored
+
+            code = continue_as_restored(args)
+            if code is not None:
+                return code
     from searchify_pdf.cli.main import main as cli_main
 
     return cli_main(args)

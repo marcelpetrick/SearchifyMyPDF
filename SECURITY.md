@@ -6,6 +6,9 @@ Linux and macOS restrict file access and networking. Windows Low integrity limit
 writes. See [`docs/security-review.md`](docs/security-review.md) for the platform
 limits and residual risks.
 
+The self-update accepts only releases signed with a key built into the app; it is inactive
+until such a key exists. See [`docs/release-signing.md`](docs/release-signing.md).
+
 ## Reporting a vulnerability
 
 Please report privately via GitHub's **Report a vulnerability** (Security tab →
