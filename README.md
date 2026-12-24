@@ -86,7 +86,7 @@ modified, and no Python or OCR installation is needed.
 ## Install and use
 
 Every [release](https://github.com/marcelpetrick/SearchifyMyPDF/releases) has executables
-for 🐧 Linux x86-64, 🪟 Windows x86-64 and 🍎 macOS Apple silicon, plus `SHA256SUMS`.
+for 🐧 Linux x86-64, 🪟 Windows x86-64 and 🍎 macOS (Apple silicon, and Intel when that build succeeded), plus `SHA256SUMS`.
 Linux runs the full packaged end-to-end suite. Windows and macOS builds are
 **previews**. Their native runners run unit, UI and OCR integration tests and
 smoke-test the executable (version, licenses, GUI drop, OCR with bundled Tesseract).
@@ -117,7 +117,11 @@ and a normal desktop (X11 or Wayland).
 
 - **Windows 10/11:** run `searchify-pdf-<version>-windows-x86_64.exe`. It is not signed yet, so
   SmartScreen may warn: *More info → Run anyway*. A console window opens next to the app.
-- **macOS 15+ (Apple silicon):** the executable is not notarized yet. In Terminal:
+- **macOS 15+:** unzip `searchify-pdf-<version>-macos-arm64.app.zip` (Intel: `-macos-x86_64.app.zip`)
+  and move *Searchify PDF* into a folder you can write to; the settings are stored beside it. It is
+  not notarized yet: after the blocked first start, allow it under *System Settings → Privacy &
+  Security → Open Anyway*. Drop PDFs or folders on its icon in Finder or the Dock.
+  The plain executable without `.app.zip` is for the command line:
   `xattr -d com.apple.quarantine searchify-pdf-<version>-macos-arm64 && chmod +x searchify-pdf-<version>-macos-arm64 && ./searchify-pdf-<version>-macos-arm64`.
 - Both accept the same command-line options as Linux (`--cli`, `--password-file`, …).
 
@@ -205,12 +209,15 @@ full Linux pipeline + native builds → public GitHub release with all three pla
 - [`docs/adr/`](docs/adr/) — architecture decision records
 - [`docs/security-review.md`](docs/security-review.md), [`docs/compliance.md`](docs/compliance.md),
   [`docs/desktop-matrix.md`](docs/desktop-matrix.md), [`docs/benchmarks.md`](docs/benchmarks.md)
+- [`docs/manual-test-script.md`](docs/manual-test-script.md) — for testers without developer knowledge
+- [`docs/owner-decisions.md`](docs/owner-decisions.md), [`docs/monetization-options.md`](docs/monetization-options.md) — open decisions
 - [`scripts/README.md`](scripts/README.md) — every helper script
 
 ## Known limitations
 
-- Windows and macOS preview builds are unsigned. Explorer and Finder drop integration
-  is still pending (milestones M3 #10 and M4 #11).
+- Windows and macOS preview builds carry no publisher signature. Dropping with the mouse in
+  Explorer, Finder and the Linux docks still needs testers: see the
+  [manual test script](docs/manual-test-script.md) and the [desktop matrix](docs/desktop-matrix.md).
 - Digitally signed PDFs are rejected (reported, untouched); a copy would invalidate the signature.
 - Desktop search tools may not index the text of password-protected copies.
 - Pages that mix digital text with scanned regions keep their text unchanged in the default

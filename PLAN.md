@@ -266,3 +266,4 @@ M2b ✅ (steps 21–31) · M3 🟡 Windows preview #10 · M4 🟡 macOS preview 
 | 0.30.0 | 2026-12-24 | build(macos): application bundle beside the plain executable, optional signing and an Intel build (#11) |
 | 0.30.1 | 2026-12-24 | ci(native): test the built files through console, Windows shell and Finder events (#10, #11) |
 | 0.30.2 | 2026-12-24 | docs(testing): manual test script, report form and a clearer desktop matrix (#7) |
+| 0.30.3 | 2026-12-24 | docs: owner decision paper and monetization options note (#12, #8) |

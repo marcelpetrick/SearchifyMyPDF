@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.30.3 — 2026-12-24
+
+- docs: owner decision paper and monetization options note (#12, #8)
+
 ## 0.30.2 — 2026-12-24
 
 - docs(testing): manual test script, report form and a clearer desktop matrix (#7)

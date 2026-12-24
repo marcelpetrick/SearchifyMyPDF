@@ -12,5 +12,5 @@ This is a release checklist, not legal advice (VISION §13).
 | Apache-2.0 (Tesseract, tessdata, PDFium) | License texts and notices bundled |
 | AGPL Ghostscript | Not bundled (no PDF/A output) |
 | Complete corresponding source | Tagged commit + `searchify_pdf-<version>-source.tar.gz` release asset; build scripts and Dockerfiles are part of the source |
-| Name/trademark "Searchify PDF" | **Open** — working title, not yet checked (owner decision) |
-| Code signing / publisher identity | **Open** — Windows and macOS preview executables ship unsigned. Signing and notarization remain open for full platform support. |
+| Name/trademark "Searchify PDF" | **Open** — working title, first check and recommendation in [`owner-decisions.md`](owner-decisions.md); registers still to be searched by the owner |
+| Code signing / publisher identity | **Open** — Windows previews ship unsigned, macOS previews with an ad-hoc signature only. Options and prices: [`owner-decisions.md`](owner-decisions.md). Signing and notarization remain open for full platform support. |
