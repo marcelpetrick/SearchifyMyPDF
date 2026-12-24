@@ -9,7 +9,7 @@ coverage behind strong statement coverage. This script reads ``coverage.json``
 
 Usage::
 
-    scripts/check_coverage.py [--json coverage.json] [--min 95] [--target 98]
+    scripts/check_coverage.py [--json coverage.json] [--min 99] [--target 99]
 
 Exit code 0 when both metrics reach ``--min``; prints a warning (but passes)
 when a metric is below ``--target``. Writes a one-line badge value to stdout.
@@ -38,8 +38,8 @@ def percentages(data: dict[str, object]) -> tuple[float, float]:
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description="Check statement and branch coverage.")
     parser.add_argument("--json", type=Path, default=Path("coverage.json"))
-    parser.add_argument("--min", type=float, default=95.0)
-    parser.add_argument("--target", type=float, default=98.0)
+    parser.add_argument("--min", type=float, default=99.0)
+    parser.add_argument("--target", type=float, default=99.0)
     args = parser.parse_args(argv)
     statement_pct, branch_pct = percentages(json.loads(args.json.read_text(encoding="utf-8")))
     print(f"statement coverage: {statement_pct:.2f}%  branch coverage: {branch_pct:.2f}%")

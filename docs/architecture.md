@@ -192,7 +192,7 @@ flowchart LR
         s1[uv sync --locked] --> s2[tessdata pinned by SHA-256]
         s2 --> s3[Black] --> s4[Ruff] --> s5[mypy --strict] --> s6[SPDX headers]
         s6 --> s7[pytest: unit · integration real OCR · UI offscreen]
-        s7 --> s8[coverage: statement ≥95% AND branch ≥95%]
+        s7 --> s8[coverage: statement ≥99% AND branch ≥99%]
         s8 --> s9[wheel + sdist]
         s9 --> s10[PyInstaller binary in Ubuntu 22.04 container]
         s10 --> s11[packaged E2E in clean offline containers]

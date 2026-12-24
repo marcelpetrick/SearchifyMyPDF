@@ -21,7 +21,7 @@
 #   5. types       mypy --strict
 #   6. headers     SPDX/copyright header check (scripts/check_headers.py)
 #   7. tests       pytest unit + integration (real OCR) + UI (offscreen) with coverage
-#   8. coverage    statement AND branch coverage >= 95% (scripts/check_coverage.py)
+#   8. coverage    statement AND branch coverage >= 99% (scripts/check_coverage.py)
 #   9. wheel       build sdist + wheel
 #  10. binary      PyInstaller one-file Linux executable (scripts/build_linux_binary.sh)
 #  11. size        executable within its size budget (scripts/check_binary_size.py)
@@ -98,7 +98,7 @@ stage tests run_tests
 if ${FAST}; then
     skip "coverage (fast mode measures unit tests only)"
 else
-    stage coverage ${RUN} python scripts/check_coverage.py --json coverage.json --min 95 --target 98
+    stage coverage ${RUN} python scripts/check_coverage.py --json coverage.json --min 99 --target 99
 fi
 
 if ${FAST}; then

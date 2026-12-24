@@ -221,7 +221,7 @@ Dropping onto an executable icon is not uniformly implemented by all desktops. W
 
 Use Black for formatting and Ruff for linting, with compatible rules and no competing formatters. Add static type checking (proposed: mypy), pytest, coverage.py, and a suitable mutation tool validated against the chosen Python version. Lock development and runtime dependencies; keep a repeatable documented developer setup.
 
-**Coverage target: at least 98%; hard minimum: 95% for both statement and branch coverage of first-party Python code.** Enforce metrics separately so a combined percentage cannot hide weak branch coverage. Focus especially on policies, settings, scheduling, and publication. Cover native adapters and UI behavior through integration/E2E tests where unit coverage cannot prove behavior. Narrow exclusions must be justified and reviewed; do not exclude difficult modules to reach a number. Third-party/bundled/generated code is not part of the denominator.
+**Coverage hard minimum: 99% for both statement and branch coverage of first-party Python code.** Enforce metrics separately so a combined percentage cannot hide weak branch coverage. Focus especially on policies, settings, scheduling, and publication. Cover native adapters and UI behavior through integration/E2E tests where unit coverage cannot prove behavior. Narrow exclusions must be justified and reviewed; do not exclude difficult modules to reach a number. Third-party/bundled/generated code is not part of the denominator.
 
 Mutation testing must demonstrate that assertions catch changed behavior, not merely execute lines. Run targeted mutation checks on relevant PR changes where practical and broader checks on a schedule/before releases. Establish an explicit mutation-score baseline and threshold after tooling validation; no numerical mutation threshold has yet been agreed. Review surviving mutants and distinguish equivalent mutants from missing tests. Coverage is not a substitute.
 
@@ -330,7 +330,7 @@ Do not create an external issue or imply one exists during this document-only ha
 | A12 | Auto/sequential/fixed workers remain bounded | Scheduler tests, process-tree measurements, cancellation cleanup |
 | A13 | Statistics off by default and accurate when enabled | No persistent collection when off; count/mean/median fixtures and error tests |
 | A14 | Failure-safe publication and collisions | Race, disk, permission, alias, and interruption tests |
-| A15 | 95% minimum / 98% target statement and branch coverage | Separate CI reports; reviewed exclusions |
+| A15 | 99% minimum statement and branch coverage | Separate CI reports; reviewed exclusions |
 | A16 | Mutation, integration, and packaged E2E checks | Mutation baseline/report plus real behavior tests |
 | A17 | Native target evidence matches advertised support | OS/architecture results; documented desktop/manual gaps |
 | A18 | Public releases are traceable and compliant | Tag/commit, tested assets, checksums, notices/inventory, maintainer review |

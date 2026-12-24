@@ -10,7 +10,7 @@
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776ab.svg)](https://www.python.org/)
 [![PySide6 6.12.0](https://img.shields.io/badge/PySide6-6.12.0-41cd52.svg)](https://doc.qt.io/qtforpython-6/)
 [![OCRmyPDF 17.14.2](https://img.shields.io/badge/OCRmyPDF-17.14.2-orange.svg)](https://ocrmypdf.readthedocs.io/)
-[![Coverage gate: 95% minimum for statements and branches](https://img.shields.io/badge/coverage%20gate-95%25%20statements%20%7C%2095%25%20branches-brightgreen.svg)](scripts/check_coverage.py)
+[![Coverage gate: 99% minimum for statements and branches](https://img.shields.io/badge/coverage%20gate-99%25%20statements%20%7C%2099%25%20branches-brightgreen.svg)](scripts/check_coverage.py)
 [![Mutation score ≥95%](https://img.shields.io/badge/mutation-100%25%20(min%2095%25)-brightgreen.svg)](docs/mutation-baseline.md)
 
 **Make scanned PDFs searchable.** Drop a PDF or a whole folder onto Searchify PDF and it
@@ -178,7 +178,7 @@ scripts/commit.sh patch "fix(scope): message"   # bump version → gate → comm
 | sync / tessdata | `uv sync --locked`; pinned, SHA-256-verified language data |
 | format / lint / types / headers | Black, Ruff, mypy `--strict`, SPDX GPL headers |
 | tests | pytest: unit + property tests, integration with **real OCR** (synthetic documents and a real-life corpus of public-domain / CC BY-SA scans 1929–1967, English and German — see `tests/fixtures/real/SOURCES.md`), a **recognition quality gate** against full ground truth (synthetic EN/DE incl. umlauts, real 1950 print; see [`docs/benchmarks.md`](docs/benchmarks.md#recognition-quality-plan-step-31)), UI tests offscreen (pytest-qt), fault/adversarial tests |
-| coverage | statement **and** branch coverage checked separately, minimum 95 % (target 98 %) |
+| coverage | statement **and** branch coverage checked separately, minimum 99 % |
 | wheel | sdist + wheel |
 | binary / size | PyInstaller one-file executable built in Ubuntu 22.04 with Tesseract built from source; size budget 95 MB. Measurements are in [`docs/benchmarks.md`](docs/benchmarks.md). |
 | e2e | packaged executable in clean, **offline** containers without Python/Tesseract: CLI, real-life corpus, portable settings, read-only app folder, `docker stop` cancel, terminal prompts, GUI drop launch, desktop launcher on a real X server |
