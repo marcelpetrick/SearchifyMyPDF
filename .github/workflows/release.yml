@@ -71,6 +71,7 @@ jobs:
   native:
     name: Windows and macOS builds
     uses: ./.github/workflows/native.yml
+    secrets: inherit  # optional macOS signing (docs/owner-decisions.md)
 
   publish:
     name: Publish GitHub release

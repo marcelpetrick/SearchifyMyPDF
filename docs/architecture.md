@@ -206,7 +206,7 @@ flowchart LR
     end
     LP -->|push main| CI["Actions: Local Pipeline<br/>(Python 3.12 full, Python 3.13 without packaging or Docker)"]
     LP -->|push main / tag| DK["Actions: Docker → GHCR"]
-    LP -->|push main| NAT["Actions: Native builds<br/>Windows + macOS executables, smoke-tested"]
+    LP -->|push main| NAT["Actions: Native builds<br/>Windows + macOS executables and .app, smoke-tested,<br/>started through shell, console and Finder events"]
     LP -->|tag v*| REL["Actions: Release → public release<br/>Linux (full pipeline) + Windows + macOS,<br/>SHA256SUMS, inventories → verify download"]
     NAT -.reused by.-> REL
     SCHED([weekly]) --> MUT["Actions: Mutation"]

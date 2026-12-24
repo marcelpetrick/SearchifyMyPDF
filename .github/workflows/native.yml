@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Native Windows and macOS executables (preview, PLAN M3/M4): built on GitHub-hosted
 # runners by scripts/build_native_binary.sh, which also smoke-tests the built executable
-# (version, licenses, offscreen GUI drop, CLI conversion with the bundled Tesseract).
+# (version, licenses, offscreen GUI drop, CLI conversion with the bundled Tesseract);
+# tests/native then uses the built files through the Windows shell, console and Finder.
 # Called by the Release workflow; also runs on main so platform breakage shows early.
 name: Native builds
 
@@ -22,7 +23,10 @@ jobs:
   build:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: ${{ matrix.optional && 150 || 90 }}
+    # Intel macOS is best effort (dropped by Homebrew, pikepdf and cryptography, so much is
+    # compiled here): it must not stop a release.
+    continue-on-error: ${{ matrix.optional || false }}
     strategy:
       fail-fast: false
       matrix:
@@ -33,6 +37,10 @@ jobs:
           - name: macOS arm64 (Apple silicon)
             os: macos-15
             artifact: searchify-pdf-macos-arm64
+          - name: macOS x86-64 (Intel)
+            os: macos-15-intel  # Intel images are announced until August 2027
+            artifact: searchify-pdf-macos-x86_64
+            optional: true
     defaults:
       run:
         shell: bash
@@ -48,8 +56,16 @@ jobs:
           choco install tesseract --version 5.5.3.20260724 --no-progress -y  # newest on Chocolatey
           echo "C:\\Program Files\\Tesseract-OCR" >> "$GITHUB_PATH"  # for the tests below
       - name: Install Tesseract, bash and coreutils (Homebrew)
-        if: runner.os == 'macOS'
+        if: runner.os == 'macOS' && runner.arch == 'ARM64'
         run: brew install tesseract bash coreutils
+      - name: Build Tesseract and the libraries of pikepdf and cryptography (Intel macOS)
+        if: runner.os == 'macOS' && runner.arch == 'X64'
+        run: |
+          brew install cmake pkgconf leptonica qpdf openssl@4 bash coreutils
+          echo "OPENSSL_DIR=$(brew --prefix openssl@4)" >> "$GITHUB_ENV"
+          echo "OPENSSL_STATIC=1" >> "$GITHUB_ENV"
+          scripts/build_tesseract_macos.sh "${RUNNER_TEMP}/tesseract"
+          echo "${RUNNER_TEMP}/tesseract/bin" >> "$GITHUB_PATH"
       - name: Unit and UI tests on this OS
         env:
           QT_QPA_PLATFORM: offscreen
@@ -61,8 +77,37 @@ jobs:
         env:
           TESSDATA_PREFIX: ${{ github.workspace }}/.cache/tessdata
         run: uv run pytest -m "ocr and not e2e" -q -p no:cacheprovider tests/integration tests/unit tests/ui
+      - name: Import the macOS signing identity (only when the secrets exist)
+        if: runner.os == 'macOS'
+        env:
+          MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+        run: scripts/package_macos_app.sh import-identity
       - name: Build and smoke-test the executable
         run: scripts/build_native_binary.sh dist/binary
+      - name: Notarize the macOS application (only when the secrets exist)
+        if: runner.os == 'macOS'
+        env:
+          MACOS_NOTARY_KEY: ${{ secrets.MACOS_NOTARY_KEY }}
+          MACOS_NOTARY_KEY_ID: ${{ secrets.MACOS_NOTARY_KEY_ID }}
+          MACOS_NOTARY_ISSUER: ${{ secrets.MACOS_NOTARY_ISSUER }}
+        run: scripts/package_macos_app.sh notarize "build/native/dist/Searchify PDF.app" dist/binary/*.app.zip
+      - name: Report the state of Windows Search (information only)
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        shell: powershell
+        run: ./scripts/probe_windows_search.ps1
+      - name: Shell, console and Finder tests of the built application
+        run: |
+          uv sync --frozen
+          if [[ "${RUNNER_OS}" == Windows ]]; then
+            SEARCHIFY_NATIVE_BINARY="$(cygpath -w "$(ls "${PWD}"/dist/binary/*.exe)")"
+          else
+            SEARCHIFY_NATIVE_APP_ZIP="$(ls "${PWD}"/dist/binary/*.app.zip)"
+          fi
+          export SEARCHIFY_NATIVE_BINARY SEARCHIFY_NATIVE_APP_ZIP
+          uv run pytest -m e2e -v -s -p no:cacheprovider tests/native
       - name: Upload executable
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

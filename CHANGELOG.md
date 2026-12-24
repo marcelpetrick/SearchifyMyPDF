@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.30.1 — 2026-12-24
+
+- ci(native): test the built files through console, Windows shell and Finder events (#10, #11)
+
 ## 0.30.0 — 2026-12-24
 
 - build(macos): application bundle beside the plain executable, optional signing and an Intel build (#11)

@@ -264,3 +264,4 @@ M2b ✅ (steps 21–31) · M3 🟡 Windows preview #10 · M4 🟡 macOS preview 
 | 0.28.3 | 2026-12-24 | fix(windows): cancel cleanly on Ctrl+C and Ctrl+Break in a console (#10) |
 | 0.29.0 | 2026-12-24 | feat(macos): files opened from Finder are processed in the background as one batch (#11) |
 | 0.30.0 | 2026-12-24 | build(macos): application bundle beside the plain executable, optional signing and an Intel build (#11) |
+| 0.30.1 | 2026-12-24 | ci(native): test the built files through console, Windows shell and Finder events (#10, #11) |
