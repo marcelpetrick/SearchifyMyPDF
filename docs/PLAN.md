@@ -269,3 +269,4 @@ M2b ✅ (steps 21–31) · M3 🟡 Windows preview #10 · M4 🟡 macOS preview 
 | 0.30.3 | 2026-12-24 | docs: owner decision paper and monetization options note (#12, #8) |
 | 0.31.0 | 2026-12-24 | feat(languages): install, verify and use 32 additional OCR languages from Settings, the command line or a local file (#3) |
 | 0.31.1 | 2026-12-24 | docs: move the plan, the specification, the contributing guide and the security policy to docs/ |
+| 0.31.2 | 2026-12-24 | ci: README badges show the line coverage, branch coverage and mutation score measured on main |

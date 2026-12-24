@@ -22,4 +22,5 @@ mkdir -p reports
 rm -rf mutants
 scripts/run_isolated.sh uv run --locked --no-sync mutmut run --max-children "$(nproc)" >/dev/null 2>&1 || true
 uv run --locked --no-sync mutmut results --all true > reports/mutation.txt 2>&1 || true
-uv run --locked --no-sync python scripts/mutation_score.py reports/mutation.txt --min "${MIN_SCORE}"
+uv run --locked --no-sync python scripts/mutation_score.py reports/mutation.txt --min "${MIN_SCORE}" \
+    --json reports/mutation-score.json

@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import collections
+import json
 import sys
 from pathlib import Path
 
@@ -29,6 +30,7 @@ def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("results", type=Path)
     parser.add_argument("--min", type=float, default=90.0)
+    parser.add_argument("--json", type=Path, help="also write the counts here (README badge)")
     args = parser.parse_args(argv)
     equivalent_file = ROOT / "docs" / "mutation-equivalent.txt"
     equivalent = set()
@@ -54,6 +56,8 @@ def main(argv: list[str]) -> int:
     survived = sum(counts[s] for s in SURVIVED)
     total = killed + survived
     score = 100.0 * killed / total if total else 0.0
+    if args.json:
+        args.json.write_text(json.dumps({"killed": killed, "total": total}), encoding="utf-8")
     print(f"mutants: {dict(counts)}")
     print(f"mutation score: {score:.1f}% ({killed}/{total}), minimum {args.min}%")
     for name in survivors:

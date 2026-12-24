@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.31.2 — 2026-12-24
+
+- ci: README badges show the line coverage, branch coverage and mutation score measured on main
+
 ## 0.31.1 — 2026-12-24
 
 - docs: move the plan, the specification, the contributing guide and the security policy to docs/
