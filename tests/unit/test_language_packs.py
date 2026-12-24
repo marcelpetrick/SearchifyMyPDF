@@ -198,6 +198,73 @@ def test_only_old_leftovers_of_a_killed_write_are_removed(store: LanguagePackSto
     assert files(store.directory) == [recent.name, "fra.traineddata"]
 
 
+def test_error_text_and_details(store: LanguagePackStore, tmp_path: Path) -> None:
+    bare, detailed = PackError("unreadable"), PackError("unreadable", "no access")
+    assert (str(bare), bare.code, bare.detail) == ("unreadable", "unreadable", "")
+    assert (str(detailed), detailed.detail) == ("unreadable: no access", "no access")
+    gone = tmp_path / "gone.traineddata"
+    assert "gone.traineddata" in error_of(lambda: store.install_file(gone)).detail
+    assert error_of(lambda: store.install("fra", b"x")).detail == "fra"
+    assert error_of(lambda: store.remove("fra")).detail == "fra"
+    source = tmp_path / "built-in"
+    source.write_bytes(MODELS["fra"])
+    refused = error_of(lambda: store.install_file(source, builtin=("eng", "fra")))
+    assert (refused.code, refused.detail) == ("built_in", "fra")
+    assert store.installed() == ()
+
+
+def test_local_files_are_read_in_binary_and_only_as_far_as_needed(
+    store: LanguagePackStore, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    largest = max(len(model) for model in MODELS.values())
+    asked: list[tuple[str, int]] = []
+
+    class Endless(io.BytesIO):
+        def read(self, size: int | None = -1, /) -> bytes:
+            asked.append(("read", size or 0))
+            return b"x" * (size or 0)
+
+    def fake_open(_path: Path, mode: str = "r") -> Endless:
+        asked.append((mode, 0))
+        return Endless()
+
+    monkeypatch.setattr(Path, "open", fake_open)
+    error = error_of(lambda: store.install_file(tmp_path / "huge"))
+    assert error.code == "unknown_file"
+    assert asked == [("rb", 0), ("read", largest + 1)]  # one byte more shows "too long"
+
+
+def test_the_folder_is_created_with_its_parents(tmp_path: Path) -> None:
+    nested = LanguagePackStore(tmp_path / "profile" / "app", catalog_of())
+    nested.install("fra", MODELS["fra"])
+    nested.install("ell", MODELS["ell"])  # the folder exists now
+    assert nested.installed() == ("ell", "fra")
+
+
+def test_leftovers_are_kept_for_an_hour_and_never_stop_an_installation(
+    store: LanguagePackStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store.directory.mkdir()
+    ages = {"exact": 3600, "older": 3601, "stuck": 9999}
+    paths = {age: store.directory / f".fra.traineddata.{age}.tmp" for age in ages}
+    now = 2_000_000_000
+    for name, path in paths.items():
+        path.write_bytes(b"partial")
+        os.utime(path, (now - ages[name], now - ages[name]))
+    monkeypatch.setattr(language_packs.time, "time", lambda: float(now))
+    unlink = Path.unlink
+
+    def refuse_one(path: Path, missing_ok: bool = False) -> None:
+        if path == paths["stuck"]:
+            raise PermissionError("in use")
+        unlink(path, missing_ok)
+
+    monkeypatch.setattr(Path, "unlink", refuse_one)
+    store.install("fra", MODELS["fra"])
+    assert store.installed() == ("fra",)
+    assert paths["exact"].exists() and paths["stuck"].exists() and not paths["older"].exists()
+
+
 def test_adopt_copies_only_what_is_missing(store: LanguagePackStore, tmp_path: Path) -> None:
     store.install("fra", MODELS["fra"])
     store.install("ell", MODELS["ell"])
