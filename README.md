@@ -10,8 +10,9 @@
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776ab.svg)](https://www.python.org/)
 [![PySide6 6.12.1](https://img.shields.io/badge/PySide6-6.12.1-41cd52.svg)](https://doc.qt.io/qtforpython-6/)
 [![OCRmyPDF 17.16.0](https://img.shields.io/badge/OCRmyPDF-17.16.0-orange.svg)](https://ocrmypdf.readthedocs.io/)
-[![Coverage gate: 99% minimum for statements and branches](https://img.shields.io/badge/coverage%20gate-99%25%20statements%20%7C%2099%25%20branches-brightgreen.svg)](scripts/check_coverage.py)
-[![Mutation score ≥95%](https://img.shields.io/badge/mutation-100%25%20(min%2095%25)-brightgreen.svg)](docs/mutation-baseline.md)
+[![Line coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmarcelpetrick%2FSearchifyMyPDF%2Fbadges%2Fline-coverage.json)](https://github.com/marcelpetrick/SearchifyMyPDF/actions/workflows/ci.yml?query=branch%3Amain)
+[![Branch coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmarcelpetrick%2FSearchifyMyPDF%2Fbadges%2Fbranch-coverage.json)](https://github.com/marcelpetrick/SearchifyMyPDF/actions/workflows/ci.yml?query=branch%3Amain)
+[![Mutation score](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmarcelpetrick%2FSearchifyMyPDF%2Fbadges%2Fmutation-score.json)](https://github.com/marcelpetrick/SearchifyMyPDF/actions/workflows/mutation.yml?query=branch%3Amain)
 
 **Make scanned PDFs searchable.** Drop a PDF or a whole folder onto Searchify PDF and it
 writes a searchable copy right next to each original — `Contracts/2025/Acme.pdf` becomes
@@ -245,8 +246,8 @@ full Linux pipeline + native builds → public GitHub release with all three pla
 
 ### Documentation
 
-- [`VISION.md`](VISION.md) — product specification · [`PLAN.md`](PLAN.md) — plan, status, per-commit log
-- [`AGENTS.md`](AGENTS.md) — working rules · [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`SECURITY.md`](SECURITY.md)
+- [`VISION.md`](docs/VISION.md) — product specification · [`PLAN.md`](docs/PLAN.md) — plan, status, per-commit log
+- [`AGENTS.md`](AGENTS.md) — working rules · [`CONTRIBUTING.md`](docs/CONTRIBUTING.md) · [`SECURITY.md`](docs/SECURITY.md)
 - [`docs/architecture.md`](docs/architecture.md) — C4 views, flows and pipeline (Mermaid)
 - [`docs/adr/`](docs/adr/) — architecture decision records
 - [`docs/security-review.md`](docs/security-review.md), [`docs/compliance.md`](docs/compliance.md),

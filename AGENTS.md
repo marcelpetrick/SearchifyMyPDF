@@ -1,8 +1,8 @@
 # AGENTS.md — working rules for humans and coding agents
 
 This file tells contributors (human or AI) how to work on Searchify PDF.
-The product specification is [`VISION.md`](VISION.md); the execution plan and its
-status live in [`PLAN.md`](PLAN.md). When they disagree, `VISION.md` wins.
+The product specification is [`docs/VISION.md`](docs/VISION.md); the execution plan and its
+status live in [`docs/PLAN.md`](docs/PLAN.md). When they disagree, `VISION.md` wins.
 
 ## Ground rules
 

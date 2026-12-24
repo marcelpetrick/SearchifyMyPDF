@@ -7,7 +7,7 @@
 # Usage: scripts/commit.sh <patch|minor|major> "<type>(scope): message" [pipeline options]
 #
 # 1. Bumps the version, inserts a CHANGELOG entry (scripts/bump_version.py) and appends
-#    the step to the progress log at the end of PLAN.md.
+#    the step to the progress log at the end of docs/PLAN.md.
 # 2. Runs ./localPipeline.sh with the given options (default: full pipeline).
 # 3. On success: commits the staged changes (or everything when nothing is staged),
 #    commits with the message, pushes to origin/main.
@@ -31,13 +31,13 @@ cp src/searchify_pdf/_version.py /tmp/.searchify_version.bak.$$
 cp CHANGELOG.md /tmp/.searchify_changelog.bak.$$
 VERSION="$(uv run --no-sync python scripts/bump_version.py "${PART}" "${MESSAGE}")"
 echo "version -> ${VERSION}"
-cp PLAN.md /tmp/.searchify_plan.bak.$$
-printf '| %s | %s | %s |\n' "${VERSION}" "$(date +%F)" "${MESSAGE}" >> PLAN.md
+cp docs/PLAN.md /tmp/.searchify_plan.bak.$$
+printf '| %s | %s | %s |\n' "${VERSION}" "$(date +%F)" "${MESSAGE}" >> docs/PLAN.md
 
 if ! ./localPipeline.sh "$@"; then
     cp /tmp/.searchify_version.bak.$$ src/searchify_pdf/_version.py
     cp /tmp/.searchify_changelog.bak.$$ CHANGELOG.md
-    cp /tmp/.searchify_plan.bak.$$ PLAN.md
+    cp /tmp/.searchify_plan.bak.$$ docs/PLAN.md
     rm -f /tmp/.searchify_*.bak.$$
     echo "pipeline failed — version bump reverted, nothing committed" >&2
     exit 1
@@ -49,7 +49,7 @@ rm -f /tmp/.searchify_*.bak.$$
 if git diff --cached --quiet; then
     git add -A
 else
-    git add src/searchify_pdf/_version.py CHANGELOG.md PLAN.md
+    git add src/searchify_pdf/_version.py CHANGELOG.md docs/PLAN.md
 fi
 git commit -q -m "${MESSAGE}" -m "Version: ${VERSION}"
 git push -q origin main

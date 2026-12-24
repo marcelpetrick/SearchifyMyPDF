@@ -106,7 +106,7 @@ fixed on the way: invalid desktop entry (`Version=1.5`, two main categories).
     4 scanner defects) and the real 1950 page vs. its published text layer; on the dev
     setup, the packaged executable and the Docker image. Found and fixed: `eng+deu`
     dropped umlauts (92.7 % → 100 % German words) — the engine now passes English last.
-    Results: [`docs/benchmarks.md`](docs/benchmarks.md#recognition-quality-plan-step-31).
+    Results: [`docs/benchmarks.md`](benchmarks.md#recognition-quality-plan-step-31).
 32. ✅ **Public release with Linux, Windows and macOS (requested 2026-11-10):** native
     Windows/macOS builds with smoke tests (`native.yml`), release workflow publishes a
     public release with all three platforms and verifies the published assets.
@@ -140,9 +140,9 @@ integration, code signing/notarization (#12), installer/app bundle. Issues #10, 
 
 ## Status
 
-Architecture: [`docs/architecture.md`](docs/architecture.md) (C4 context/container/component,
+Architecture: [`docs/architecture.md`](architecture.md) (C4 context/container/component,
 flowcharts, sequence diagrams and the GitHub Actions pipeline in Mermaid) and
-[`docs/adr/`](docs/adr/). Working rules: [`AGENTS.md`](AGENTS.md).
+[`docs/adr/`](adr/). Working rules: [`AGENTS.md`](../AGENTS.md).
 
 Milestones: **M0 ✅ · M1 ✅ · M2 ✅ ·
 M2b ✅ (steps 21–31) · M3 🟡 Windows preview #10 · M4 🟡 macOS preview #11.** Deferred backlog: issues #2 (stage 2), #3–#5, #7, #8, #12, #13.
@@ -163,7 +163,7 @@ M2b ✅ (steps 21–31) · M3 🟡 Windows preview #10 · M4 🟡 macOS preview 
 | A12 | ✅ | worker-limit test (max concurrency), cancellation kills process tree, timeout test, benchmark |
 | A13 | ✅ | off by default, true medians, no double counting, failure handling (`test_statistics.py`) |
 | A14 | ✅ | locks, simultaneous instances, no-clobber, disk full, permission, alias, hard-kill recovery |
-| A15 | ✅ | 95 % minimum for statement and branch coverage, enforced separately by the pipeline |
+| A15 | ✅ | 99 % minimum for statement and branch coverage, enforced separately by the pipeline |
 | A16 | ✅ | mutation 100 % of non-equivalent (min 95 %), real-OCR integration, packaged E2E |
 | A17 | ✅ | `docs/desktop-matrix.md` records Linux x86-64 support and Windows x86-64 / macOS arm64 preview evidence |
 | A18 | ✅ | release workflow publishes a public release with the tested Linux executable plus smoke-tested Windows/macOS previews, SHA256SUMS and inventories, then downloads and verifies the published assets (owner asked for public releases on 2026-11-10) |
@@ -268,3 +268,4 @@ M2b ✅ (steps 21–31) · M3 🟡 Windows preview #10 · M4 🟡 macOS preview 
 | 0.30.2 | 2026-12-24 | docs(testing): manual test script, report form and a clearer desktop matrix (#7) |
 | 0.30.3 | 2026-12-24 | docs: owner decision paper and monetization options note (#12, #8) |
 | 0.31.0 | 2026-12-24 | feat(languages): install, verify and use 32 additional OCR languages from Settings, the command line or a local file (#3) |
+| 0.31.1 | 2026-12-24 | docs: move the plan, the specification, the contributing guide and the security policy to docs/ |

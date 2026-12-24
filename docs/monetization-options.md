@@ -1,7 +1,7 @@
 # Monetization options (#8)
 
 Options note, 2026-12-24. No decision is needed now and nothing is implemented:
-[`VISION.md`](../VISION.md) rules out accounts, subscriptions, activation and payment
+[`VISION.md`](VISION.md) rules out accounts, subscriptions, activation and payment
 systems for the MVP. This is not legal or tax advice.
 
 **Recommendation: do nothing until the evidence below exists. If it does, start with

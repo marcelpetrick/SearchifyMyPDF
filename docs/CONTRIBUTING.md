@@ -1,7 +1,7 @@
 # Contributing
 
-Read [`AGENTS.md`](AGENTS.md) (rules), [`PLAN.md`](PLAN.md) (status) and
-[`docs/architecture.md`](docs/architecture.md) first.
+Read [`AGENTS.md`](../AGENTS.md) (rules), [`PLAN.md`](PLAN.md) (status) and
+[`docs/architecture.md`](architecture.md) first.
 
 ## Setup
 

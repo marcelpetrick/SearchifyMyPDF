@@ -2,7 +2,7 @@
 
 The initial review covered version 0.16.x on 2026-11-10. At that point, the packaged
 Linux executable, CLI and Docker image ran native PDF and image parsers with the
-process's ordinary privileges. Rows 16–17 describe the sandboxing
+process's ordinary privileges. Rows 16–17 describe the sandboxing,
 rows 18–21 the self-update and row 22 the language packs added since then.
 
 | # | Area | Finding / threat | Mitigation | Evidence |

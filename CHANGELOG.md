@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.31.1 — 2026-12-24
+
+- docs: move the plan, the specification, the contributing guide and the security policy to docs/
+
 ## 0.31.0 — 2026-12-24
 
 - feat(languages): install, verify and use 32 additional OCR languages from Settings, the command line or a local file (#3)

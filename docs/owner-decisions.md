@@ -157,7 +157,7 @@ the next build baseline before that.
 
 ## 6. Intel Macs
 
-[`VISION.md`](../VISION.md) asks for an Intel build. Since then the ground has shifted:
+[`VISION.md`](VISION.md) asks for an Intel build. Since then the ground has shifted:
 
 - GitHub offers `macos-15-intel` and `macos-26-intel`; Intel is announced
   [until August 2027](https://github.com/actions/runner-images/issues/13045).
