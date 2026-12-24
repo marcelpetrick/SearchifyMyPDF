@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.28.2 — 2026-12-24
+
+- build(linux): no PyInstaller warnings about modules the executable leaves out
+
 ## 0.28.1 — 2026-12-24
 
 - ci: keep retrying the pinned language data for up to five minutes when GitHub answers with errors

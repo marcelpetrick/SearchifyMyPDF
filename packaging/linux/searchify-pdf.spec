@@ -81,6 +81,7 @@ a = Analysis(
         "searchify_pdf.ui.app",
         "ocrmypdf.builtin_plugins",
     ],
+    hookspath=[os.path.join(ROOT, "packaging/linux/hooks")],
     excludes=[
         "tkinter",
         "PySide6.QtNetwork",

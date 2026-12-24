@@ -16,6 +16,9 @@ NAME="searchify-pdf-${VERSION}-linux-x86_64"
 
 # Runtime + GUI + PyInstaller only (no dev group): test/lint tools must not be bundled.
 uv sync --locked --python 3.12 --quiet --no-dev --group build --extra gui
+# The GTK theme plugin is not shipped (searchify-pdf.spec); removing it before the analysis
+# avoids one warning per GTK library that this image lacks. Only this copy is touched.
+rm -f .venv/lib/python3.12/site-packages/PySide6/Qt/plugins/platformthemes/libqgtk3.so
 TESSDATA=/work/tessdata
 if [[ -d /tessdata-cache ]]; then cp -r /tessdata-cache "${TESSDATA}"; fi
 scripts/fetch_tessdata.sh "${TESSDATA}"
