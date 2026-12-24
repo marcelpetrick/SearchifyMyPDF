@@ -24,12 +24,15 @@ from searchify_pdf import APP_ID, APP_NAME
 from searchify_pdf.domain.jobs import BatchSummary
 from searchify_pdf.domain.settings import Settings
 from searchify_pdf.engines.base import OcrEngine
+from searchify_pdf.platform.app_location import app_bundle
 from searchify_pdf.platform.desktop import icon_bytes
 from searchify_pdf.storage.settings_location import SettingsHome, current_settings_home
 from searchify_pdf.storage.settings_repository import SettingsRepository
 from searchify_pdf.ui.main_window import FileOpenFilter, MainWindow
 from searchify_pdf.ui.theme import apply_theme
 from searchify_pdf.updater.service import confirm_current_start
+
+OPEN_EVENT_GRACE_MS = 500
 
 
 def _default_engine() -> OcrEngine:
@@ -74,12 +77,15 @@ def run_in_background(app: QApplication, window: MainWindow) -> None:
     the details (Yes) or quits with 1 (No).
     """
     app.setQuitOnLastWindowClosed(False)  # closing a question dialog must not quit
+    all_succeeded = True
 
     def finished(summary: BatchSummary) -> None:
+        nonlocal all_succeeded
+        all_succeeded = all_succeeded and summary.succeeded
         if window.running:  # a further drop arrived meanwhile and was started
             return
         window.batch_done = None
-        if summary.succeeded:
+        if all_succeeded:
             app.exit(0)
             return
         answer = window.message(
@@ -95,6 +101,34 @@ def run_in_background(app: QApplication, window: MainWindow) -> None:
             app.exit(1)
 
     window.batch_done = finished
+
+
+def show_or_wait_for_files(
+    app: QApplication, window: MainWindow, grace_ms: int = OPEN_EVENT_GRACE_MS
+) -> None:
+    """Start without paths inside a macOS bundle: show the window unless files follow.
+
+    Finder starts the application first and then delivers the dropped files as open
+    events. If one arrives within ``grace_ms`` this is a drop launch and works in the
+    background like everywhere else (ADR 0015); otherwise the window appears.
+    """
+    timer = QTimer(window, singleShot=True, interval=grace_ms)
+
+    def files_opened() -> None:
+        window.files_opened = None
+        timer.stop()
+        if window.run_settings().show_window_on_drop:
+            window.show()
+        else:
+            run_in_background(app, window)
+
+    def no_files() -> None:
+        window.files_opened = None
+        window.show()
+
+    window.files_opened = files_opened
+    timer.timeout.connect(no_files)
+    timer.start()
 
 
 def smoke_test(
@@ -130,6 +164,8 @@ def run_gui(settings: Settings, paths: list[Path], app_dir: Path) -> int:  # pra
     app, window = create_window(settings, paths, app_dir, home=home)
     if paths and not window.run_settings().show_window_on_drop:
         run_in_background(app, window)
+    elif not paths and getattr(sys, "frozen", False) and app_bundle(sys.executable):
+        show_or_wait_for_files(app, window)
     else:
         window.show()
     QTimer.singleShot(0, confirm_current_start)  # the event loop runs: this version works

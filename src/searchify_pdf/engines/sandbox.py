@@ -262,6 +262,9 @@ def runtime_read_dirs(env: Mapping[str, str] | None = None, home: Path | None = 
     bundle = getattr(sys, "_MEIPASS", None)
     if bundle:
         candidates.append(Path(bundle))
+        contents = Path(bundle).resolve().parent
+        if contents.name == "Contents" and contents.parent.suffix == ".app":
+            candidates.append(contents)  # macOS: Frameworks links to data in Resources
     cwd = Path.cwd().resolve()
     candidates += [Path(p) for p in sys.path if p and Path(p).resolve() != cwd]
     for name in ("PATH", "LD_LIBRARY_PATH"):

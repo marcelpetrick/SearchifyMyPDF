@@ -197,6 +197,22 @@ def test_runtime_read_dirs_include_the_bundle(
     assert sandbox.runtime_read_dirs(dict(os.environ)) == sandbox.runtime_read_dirs(None)
 
 
+def test_runtime_read_dirs_cover_a_macos_bundle_but_not_the_folder_beside_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    frameworks = tmp_path / "Downloads" / "Searchify PDF.app" / "Contents" / "Frameworks"
+    frameworks.mkdir(parents=True)
+    monkeypatch.setattr(sandbox.sys, "_MEIPASS", str(frameworks), raising=False)
+    found = sandbox.runtime_read_dirs({}, Path("/nonexistent-home"))
+    assert frameworks.parent.resolve() in found  # Resources, linked from Frameworks
+    assert (tmp_path / "Downloads").resolve() not in found
+    plain = tmp_path / "Contents" / "bundle"
+    plain.mkdir(parents=True)
+    monkeypatch.setattr(sandbox.sys, "_MEIPASS", str(plain), raising=False)
+    found = sandbox.runtime_read_dirs({}, Path("/nonexistent-home"))
+    assert plain.resolve() in found and plain.parent.resolve() not in found
+
+
 def test_frozen_app_does_not_open_the_download_folder(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

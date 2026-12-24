@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.29.0 — 2026-12-24
+
+- feat(macos): files opened from Finder are processed in the background as one batch (#11)
+
 ## 0.28.3 — 2026-12-24
 
 - fix(windows): cancel cleanly on Ctrl+C and Ctrl+Break in a console (#10)

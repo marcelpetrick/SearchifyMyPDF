@@ -17,6 +17,14 @@ from pathlib import Path
 HOME_OVERRIDE = "SEARCHIFY_PDF_HOME"
 
 
+def app_bundle(executable: str) -> Path | None:
+    """The macOS ``.app`` bundle that contains ``executable``, if any."""
+    for parent in Path(executable).resolve().parents:
+        if parent.suffix == ".app":
+            return parent
+    return None
+
+
 def application_directory(
     *,
     env: Mapping[str, str],
@@ -37,11 +45,7 @@ def application_directory(
     if appimage:
         return Path(appimage).resolve().parent
     if frozen:
-        exe = Path(executable).resolve()
-        for parent in exe.parents:
-            if parent.suffix == ".app":
-                return parent.parent
-        return exe.parent
+        return (app_bundle(executable) or Path(executable).resolve()).parent
     return Path(argv0).resolve().parent
 
 

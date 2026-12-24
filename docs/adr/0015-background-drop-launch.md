@@ -25,8 +25,11 @@ wants "drop and done": no window unless asked for.
 ## Consequences
 - Quitting on the last closed window is disabled during a background run, so closing a
   question dialog does not end the batch.
-- macOS delivers Finder drops as open events after start; until #11 the preview keeps
-  showing the window there (the app has no paths at launch).
+- macOS delivers Finder drops as open events after start. The application bundle (#11)
+  therefore waits up to half a second before it shows the window: if files arrive it is a
+  drop launch in the background, otherwise the window appears. Files dropped together
+  become one batch; a problem in any batch of the launch is reported at the end.
+  An application that already shows its window converts later drops there.
 - Tested: UI tests for success, problems (show / quit) and a second batch; packaged E2E
   on a real X server: default drop maps no window and the process exits by itself, the
   opt-in maps the window.

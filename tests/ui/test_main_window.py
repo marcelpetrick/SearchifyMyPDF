@@ -12,13 +12,13 @@ from typing import Any
 
 import pytest
 from PySide6.QtCore import QMimeData, QPointF, Qt, QUrl
-from PySide6.QtGui import QCloseEvent, QDragEnterEvent, QDropEvent, QFileOpenEvent
+from PySide6.QtGui import QCloseEvent, QDragEnterEvent, QDropEvent, QFileOpenEvent, QImage
 from PySide6.QtWidgets import QApplication, QMessageBox
 from pytestqt.qtbot import QtBot
 
 from searchify_pdf import __version__
 from searchify_pdf.application.workflow import Choice, Decision
-from searchify_pdf.domain.jobs import BatchSummary, Outcome
+from searchify_pdf.domain.jobs import BatchSummary, JobResult, Outcome, Reason
 from searchify_pdf.domain.settings import (
     ExistingOutputPolicy,
     Settings,
@@ -536,8 +536,12 @@ def test_file_open_events_queue_and_start(qtbot: QtBot, tmp_path: Path) -> None:
     src = synthetic.scanned_pdf(tmp_path / "a.pdf")
     assert flt.eventFilter(window, QFileOpenEvent(str(src)))
     assert flt.eventFilter(window, QFileOpenEvent(""))
-    qtbot.waitUntil(lambda: not window.running, timeout=20000)
-    assert (tmp_path / "a_searchable.pdf").exists()
+    other = synthetic.scanned_pdf(tmp_path / "b.pdf")
+    assert flt.eventFilter(window, QFileOpenEvent(str(other)))
+    assert not window.running  # one batch for all files of a drop, a moment later
+    qtbot.waitUntil(lambda: window.last_summary is not None, timeout=20000)
+    assert window.last_summary is not None
+    assert window.last_summary.count(Outcome.CONVERTED) == 2
     assert not flt.eventFilter(window, QCloseEvent())
 
 
@@ -617,6 +621,79 @@ def test_drop_launch_waits_for_a_batch_started_meanwhile(qtbot: QtBot, tmp_path:
     assert not fake.exits and window.batch_done is hook
     hook(BatchSummary((), (), 0.0, 1))
     assert fake.exits == [0]
+
+
+def test_drop_launch_reports_a_problem_of_an_earlier_batch(qtbot: QtBot, tmp_path: Path) -> None:
+    _app, window = app_module.create_window(Settings(), [], tmp_path, lambda: FakeEngine())
+    qtbot.addWidget(window)
+    window.message = messages = Messages(Std.No)
+    fake = _FakeApp()
+    app_module.run_in_background(fake, window)  # type: ignore[arg-type]
+    hook = window.batch_done
+    assert hook is not None
+    window.batch = object()  # type: ignore[assignment]  # files dropped meanwhile
+    hook(_failed_summary(tmp_path))
+    window.batch = None
+    hook(BatchSummary((), (), 0.0, 1))
+    assert fake.exits == [1] and messages.shown
+
+
+def _failed_summary(tmp_path: Path) -> BatchSummary:
+    job = JobResult(0, tmp_path / "a.pdf", None, Outcome.FAILED, Reason.INVALID_PDF)
+    return BatchSummary((job,), (), 0.0, 1)
+
+
+def _started_by_finder(
+    qtbot: QtBot, tmp_path: Path, settings: Settings, grace_ms: int
+) -> tuple[_FakeApp, MainWindow, FileOpenFilter]:
+    SettingsRepository(tmp_path).save(settings, None)
+    _app, window = app_module.create_window(settings, [], tmp_path, lambda: FakeEngine())
+    qtbot.addWidget(window)
+    window.message = Messages()
+    fake = _FakeApp()
+    app_module.show_or_wait_for_files(fake, window, grace_ms)  # type: ignore[arg-type]
+    assert not window.isVisible()
+    return fake, window, FileOpenFilter(window)
+
+
+def test_finder_drop_launch_works_in_the_background(qtbot: QtBot, tmp_path: Path) -> None:
+    fake, window, events = _started_by_finder(qtbot, tmp_path, Settings(), 60000)
+    for name in ("a.pdf", "b.pdf"):
+        source = synthetic.scanned_pdf(tmp_path / name)
+        assert events.eventFilter(window, QFileOpenEvent(str(source)))
+    qtbot.waitUntil(lambda: bool(fake.exits), timeout=20000)
+    assert fake.exits == [0] and not window.isVisible()
+    assert (tmp_path / "a_searchable.pdf").exists() and (tmp_path / "b_searchable.pdf").exists()
+
+
+def test_finder_drop_launch_can_show_the_window(qtbot: QtBot, tmp_path: Path) -> None:
+    shown = Settings(show_window_on_drop=True)
+    fake, window, events = _started_by_finder(qtbot, tmp_path, shown, 60000)
+    source = synthetic.scanned_pdf(tmp_path / "a.pdf")
+    assert events.eventFilter(window, QFileOpenEvent(str(source)))
+    assert window.isVisible() and window.files_opened is None
+    qtbot.waitUntil(lambda: (tmp_path / "a_searchable.pdf").exists(), timeout=20000)
+    qtbot.waitUntil(lambda: not window.running, timeout=20000)
+    assert not fake.exits
+
+
+def test_bundle_started_without_files_shows_the_window(qtbot: QtBot, tmp_path: Path) -> None:
+    fake, window, events = _started_by_finder(qtbot, tmp_path, Settings(), 10)
+    qtbot.waitUntil(window.isVisible, timeout=5000)
+    source = synthetic.scanned_pdf(tmp_path / "a.pdf")  # a later drop keeps the window
+    assert events.eventFilter(window, QFileOpenEvent(str(source)))
+    qtbot.waitUntil(lambda: window.last_summary is not None, timeout=20000)
+    assert window.isVisible() and not fake.exits
+
+
+def test_render_icon_for_the_macos_bundle(tmp_path: Path) -> None:
+    from scripts.render_icon import render
+
+    render(tmp_path / "icon.png", 256)
+    image = QImage(str(tmp_path / "icon.png"))
+    assert (image.width(), image.height()) == (256, 256)
+    assert image.pixelColor(0, 0).alpha() == 0  # transparent corner
+    assert image.pixelColor(128, 128).alpha() == 255
 
 
 def test_show_window_on_drop_setting(qtbot: QtBot, tmp_path: Path) -> None:

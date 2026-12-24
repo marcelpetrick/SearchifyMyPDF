@@ -11,7 +11,7 @@ import threading
 from collections.abc import Callable, Iterable
 from pathlib import Path
 
-from PySide6.QtCore import QEvent, QObject, Qt, QUrl, Signal
+from PySide6.QtCore import QEvent, QObject, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QAction, QCloseEvent, QDragEnterEvent, QDropEvent, QKeySequence
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -81,6 +81,7 @@ from searchify_pdf.ui.self_update import UpdateInstaller
 from searchify_pdf.ui.theme import apply_theme
 
 KNOWN_LANGUAGES = ("eng", "deu")
+OPEN_EVENTS_SETTLE_MS = 150
 COL_FILE, COL_FOLDER, COL_STATUS, COL_DETAILS = range(4)
 OUTCOME_MARK = {
     Outcome.CONVERTED: "✔",
@@ -185,6 +186,7 @@ class MainWindow(QMainWindow):
         self.folder_picker: Callable[[], str] = self._pick_folder
         self.folder_opener: Callable[[Path], None] = open_folder
         self.batch_done: Callable[[BatchSummary], None] | None = None  # background launch
+        self.files_opened: Callable[[], None] | None = None  # an OS open event arrived
         self.url_opener: Callable[[str], None] = open_url
         self.update_checker: Callable[[], UpdateCheck] = check_for_update
         self.update_bridge = _UpdateBridge(self)
@@ -1221,20 +1223,28 @@ class MainWindow(QMainWindow):
 
 
 class FileOpenFilter(QObject):
-    """Queues macOS Finder open/drop events (they may arrive after startup)."""
+    """Queues macOS Finder open/drop events (they may arrive after startup).
+
+    Several dropped files arrive as one event each, so the batch starts a moment after
+    the last one instead of processing the first file on its own.
+    """
 
     def __init__(self, window: MainWindow) -> None:
         super().__init__(window)
         self.window = window
+        self.start_timer = QTimer(self, singleShot=True, interval=OPEN_EVENTS_SETTLE_MS)
+        self.start_timer.timeout.connect(window.start)
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         if event.type() == QEvent.Type.FileOpen:
             path = event.file()  # type: ignore[attr-defined]
             if path:
                 self.window.add_paths([Path(path)])
+                if self.window.files_opened is not None:
+                    self.window.files_opened()
                 if self.window.running:
                     self.window.autostart_pending = True  # start once the batch is done
                 else:
-                    self.window.start()
+                    self.start_timer.start()
             return True
         return False
