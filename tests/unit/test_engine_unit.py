@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Marcel Petrick <mail@marcelpetrick.it>
 import json
+import os
+import signal
 import subprocess
 import sys
 import threading
@@ -196,6 +198,23 @@ def test_kill_escalates_to_sigkill(monkeypatch: pytest.MonkeyPatch) -> None:
     kill_process_tree(proc)
     assert proc.returncode is not None
     kill_process_tree(proc)  # already finished: no-op
+
+
+@pytest.mark.parametrize("pid", [-5, -1, 0, 1])
+def test_no_group_is_signalled_for_pid_one_or_below(
+    monkeypatch: pytest.MonkeyPatch, pid: int
+) -> None:
+    sent: list[tuple[int, int]] = []
+    monkeypatch.setattr(os, "killpg", lambda *call: sent.append(call), raising=False)
+    ocrmypdf_engine._signal_group(pid, signal.SIGTERM)
+    assert sent == []
+
+
+def test_group_of_a_real_child_pid_is_signalled(monkeypatch: pytest.MonkeyPatch) -> None:
+    sent: list[tuple[int, int]] = []
+    monkeypatch.setattr(os, "killpg", lambda *call: sent.append(call), raising=False)
+    ocrmypdf_engine._signal_group(4242, signal.SIGTERM)
+    assert sent == [(4242, signal.SIGTERM)]
 
 
 def test_readiness_and_capabilities() -> None:

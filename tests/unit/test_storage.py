@@ -140,7 +140,7 @@ def test_process_started_and_default_threshold() -> None:
 
 def test_live_lock_from_other_host_is_respected(tmp_path: Path) -> None:
     path = tmp_path / "x.lock"
-    _write_lock(path, host="elsewhere", pid=1)
+    _write_lock(path, host="elsewhere", pid=999999)
     assert not FileLock(path, pid_exists=lambda pid: False).acquire()
 
 

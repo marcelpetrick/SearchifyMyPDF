@@ -80,21 +80,33 @@ def worker_command() -> list[str]:
     return [sys.executable, "-m", "searchify_pdf.engines.worker"]
 
 
+def _signal_group(pid: int, signum: int) -> None:
+    """Signal a worker's process group, but never for ``pid <= 1``.
+
+    ``killpg(0, …)`` hits the caller's own group and ``killpg(1, …)`` can reach every
+    process of the user.
+    """
+    if pid <= 1:
+        return
+    with contextlib.suppress(ProcessLookupError, PermissionError):
+        os.killpg(pid, signum)
+
+
 def kill_process_tree(process: subprocess.Popen[bytes]) -> None:
     """Terminate the worker and all of its children; escalate to kill after a grace period."""
     if process.poll() is not None:
         return
     if os.name == "posix":
-        with contextlib.suppress(ProcessLookupError, PermissionError):
-            os.killpg(process.pid, signal.SIGTERM)
+        _signal_group(process.pid, signal.SIGTERM)
         try:
             process.wait(TERMINATE_GRACE_SECONDS)
         except subprocess.TimeoutExpired:
-            with contextlib.suppress(ProcessLookupError, PermissionError):
-                os.killpg(process.pid, signal.SIGKILL)
+            _signal_group(process.pid, signal.SIGKILL)
             process.wait()
         return
     try:  # pragma: no cover - exercised on Windows/macOS runners only
+        if process.pid <= 1:
+            return
         parent = psutil.Process(process.pid)
         procs = [*parent.children(recursive=True), parent]
     except psutil.NoSuchProcess:  # pragma: no cover

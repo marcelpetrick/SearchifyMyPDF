@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.27.4 — 2026-12-24
+
+- fix(engine): never signal a process group for pid 1 or lower, and fail tests that try
+
 ## 0.27.3 — 2026-11-27
 
 - Update OCRmyPDF to 17.14.2 and pikepdf to 10.18.3.

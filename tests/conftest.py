@@ -13,10 +13,21 @@ from pathlib import Path
 
 import pytest
 
+from tests.signal_guard import guarded_kill, guarded_killpg
+
 ROOT = Path(__file__).resolve().parent.parent
 LOCAL_TESSDATA = ROOT / ".cache" / "tessdata"
 if "TESSDATA_PREFIX" not in os.environ and (LOCAL_TESSDATA / "eng.traineddata").exists():
     os.environ["TESSDATA_PREFIX"] = str(LOCAL_TESSDATA)
+
+
+@pytest.fixture(autouse=True)
+def _guarded_signals(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Fail a test instead of letting a signal leave the processes it started."""
+    if os.name != "posix":
+        return
+    monkeypatch.setattr(os, "kill", guarded_kill(os.kill))
+    monkeypatch.setattr(os, "killpg", guarded_killpg(os.killpg, os.getpgrp))
 
 
 @pytest.fixture(autouse=True)
