@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.27.9 — 2026-12-24
+
+- build(deps): bundle Tesseract 5.5.6 in the Linux executable
+
 ## 0.27.8 — 2026-12-24
 
 - build(deps): uv 0.14.0 and setup-uv v10.4.2

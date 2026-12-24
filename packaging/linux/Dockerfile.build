@@ -8,8 +8,8 @@
 # packed) that Searchify never uses. OCRmyPDF runs one Tesseract per page anyway, so
 # OpenMP threads would only oversubscribe the CPU (PLAN step 27).
 FROM ubuntu:22.04 AS tesseract
-ARG TESSERACT_VERSION=5.5.5
-ARG TESSERACT_SHA256=b02cf6f37cfc95be5bf7e4b2d39e51997b1ac41f7beb4e2bd16777bb67561c79
+ARG TESSERACT_VERSION=5.5.6
+ARG TESSERACT_SHA256=0344a7f4dee60cb59aa3898537db71e704657e7ed5d1ab3d4abf21f15c8a6cdd
 RUN apt-get -o Acquire::Retries=5 update && apt-get -o Acquire::Retries=5 install -y --no-install-recommends \
         ca-certificates curl build-essential autoconf automake libtool pkg-config \
         libleptonica-dev \
