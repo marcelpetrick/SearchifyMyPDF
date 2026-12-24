@@ -250,7 +250,8 @@ def test_other_instances_finds_only_copies_of_this_file(tmp_path: Path) -> None:
     program = shutil.which("sleep")
     assert program is not None
     copy = (tmp_path / "sleep").resolve()
-    shutil.copy2(program, copy)
+    shutil.copyfile(program, copy)  # copy2 would copy the protected flags of macOS too
+    copy.chmod(0o755)
     # Started through a shell that exits, so it is not in this process's own family.
     out = subprocess.run(
         ["sh", "-c", '"$0" 5 >/dev/null 2>&1 & echo $!', str(copy)],

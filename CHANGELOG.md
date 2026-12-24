@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.31.5 — 2026-12-25
+
+- test: the running-copies test no longer copies protected file flags on macOS
+
 ## 0.31.4 — 2026-12-24
 
 - test: cover the read limit of an empty language catalogue and record the mutation results

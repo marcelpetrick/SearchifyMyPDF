@@ -272,3 +272,4 @@ M2b ✅ (steps 21–31) · M3 🟡 Windows preview #10 · M4 🟡 macOS preview 
 | 0.31.2 | 2026-12-24 | ci: README badges show the line coverage, branch coverage and mutation score measured on main |
 | 0.31.3 | 2026-12-24 | test: cover the error details, read limit and leftover handling of the language pack store |
 | 0.31.4 | 2026-12-24 | test: cover the read limit of an empty language catalogue and record the mutation results |
+| 0.31.5 | 2026-12-25 | test: the running-copies test no longer copies protected file flags on macOS |
