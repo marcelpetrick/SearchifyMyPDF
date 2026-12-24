@@ -1,12 +1,17 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Marcel Petrick <mail@marcelpetrick.it>
 import os
+import subprocess
+import threading
 from email.message import Message
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+from searchify_pdf.domain.jobs import Reason
+from searchify_pdf.engines import ocrmypdf_engine, pdf_service
+from searchify_pdf.engines.base import EngineRequest, OcrMode
 from searchify_pdf.platform import components, desktop
 from searchify_pdf.platform.components import Component, load_inventory, python_components
 from searchify_pdf.platform.desktop import (
@@ -16,6 +21,7 @@ from searchify_pdf.platform.desktop import (
     open_folder,
     open_url,
 )
+from searchify_pdf.platform.process import own_console_flags
 from searchify_pdf.platform.runtime import configure_bundled_runtime, external_env
 
 
@@ -165,3 +171,28 @@ def test_load_inventory_runtime_and_bundled(
 
 def test_icon_resource() -> None:
     assert b"svg" in desktop.icon_bytes()
+
+
+def test_children_get_their_own_console_on_windows_only() -> None:
+    assert own_console_flags("nt") == getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
+    assert own_console_flags("posix") == 0
+
+
+def test_worker_and_service_are_started_apart_from_the_users_console(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    flags: list[object] = []
+
+    def refuse(*_args: object, **kwargs: object) -> None:
+        flags.append(kwargs["creationflags"])
+        raise OSError("not started in this test")
+
+    for module in (ocrmypdf_engine, pdf_service):
+        monkeypatch.setattr(module, "own_console_flags", lambda: 7)
+    monkeypatch.setattr(subprocess, "Popen", refuse)
+    request = EngineRequest(tmp_path / "in.pdf", tmp_path / "out.pdf", ("eng",), OcrMode.REDO_OCR)
+    result = ocrmypdf_engine.OcrmypdfEngine().run(request, threading.Event())
+    assert result.reason is Reason.ENGINE_MISSING
+    with pytest.raises(pdf_service.ServiceError):
+        pdf_service.PdfService().call("inspect", {}, [])
+    assert flags == [7, 7]

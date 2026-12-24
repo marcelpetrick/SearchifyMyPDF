@@ -33,6 +33,7 @@ from typing import IO, Any
 
 from searchify_pdf.domain.jobs import Reason
 from searchify_pdf.engines.pillow_guard import block_image_math
+from searchify_pdf.platform.process import own_console_flags
 
 SERVICE_FLAG = "--searchify-pdf-service"
 MAX_HEADER = 16 * 1024 * 1024
@@ -132,6 +133,7 @@ class PdfService:
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
             env=env,
+            creationflags=own_console_flags(),
         )
 
     def call(self, op: str, args: dict[str, Any], blobs: list[bytes]) -> Reply:

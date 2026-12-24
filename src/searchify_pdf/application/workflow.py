@@ -84,6 +84,7 @@ class PasswordAnswer:
 
 
 MAX_PASSWORD_ATTEMPTS = 3
+WAIT_STEP_SECONDS = 0.2
 
 
 class DecisionProvider(Protocol):
@@ -219,7 +220,7 @@ class BatchRunner:
                 future = pool.submit(self._execute, planned)
                 future.add_done_callback(lambda _f: slots.release())
                 futures.append(future)
-            results.extend(future.result() for future in futures)
+            results.extend(self._result_of(future) for future in futures)
         results.sort(key=lambda r: r.job_id)
         return self._summary(results, found.omissions, started)
 
@@ -229,6 +230,16 @@ class BatchRunner:
             if slots.acquire(timeout=0.1):
                 return True
         return False
+
+    @staticmethod
+    def _result_of(future: Future[JobResult]) -> JobResult:
+        """Wait in short steps: Windows delivers Ctrl+C to Python only between lock waits."""
+        while True:
+            try:
+                return future.result(timeout=WAIT_STEP_SECONDS)
+            except TimeoutError:
+                if future.done():  # finished meanwhile, or the job itself raised it
+                    return future.result()
 
     # -- decisions ---------------------------------------------------------------------
 

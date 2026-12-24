@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.28.3 — 2026-12-24
+
+- fix(windows): cancel cleanly on Ctrl+C and Ctrl+Break in a console (#10)
+
 ## 0.28.2 — 2026-12-24
 
 - build(linux): no PyInstaller warnings about modules the executable leaves out

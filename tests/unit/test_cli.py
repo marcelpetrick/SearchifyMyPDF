@@ -317,6 +317,17 @@ def test_cancel_on_signals_sets_event_then_interrupts_and_restores() -> None:
     assert signal.getsignal(signal.SIGTERM) is before
 
 
+def test_ctrl_break_cancels_where_it_exists() -> None:
+    import signal
+    from types import SimpleNamespace
+
+    windows = SimpleNamespace(SIGINT=2, SIGTERM=15, SIGBREAK=21)
+    posix = SimpleNamespace(SIGINT=2, SIGTERM=15)
+    assert cli.cancel_signals(windows) == (2, 15, 21)
+    assert cli.cancel_signals(posix) == (2, 15)
+    assert set(cli.cancel_signals()) >= {signal.SIGINT, signal.SIGTERM}
+
+
 def test_cancel_on_signals_is_a_noop_outside_the_main_thread() -> None:
     import signal
     import threading

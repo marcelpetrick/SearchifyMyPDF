@@ -42,6 +42,7 @@ from searchify_pdf.engines.base import (
     TextChecker,
 )
 from searchify_pdf.engines.worker import WORKER_FLAG
+from searchify_pdf.platform.process import own_console_flags
 
 EXIT_REASONS: dict[int, Reason] = {
     1: Reason.ENGINE_FAILED,  # bad arguments
@@ -222,6 +223,7 @@ class OcrmypdfEngine:
                     stderr=subprocess.STDOUT,
                     env=env,
                     start_new_session=(os.name == "posix"),
+                    creationflags=own_console_flags(),
                 )
             except OSError as exc:
                 return EngineResult(False, Reason.ENGINE_MISSING, str(exc), notes)

@@ -4,6 +4,7 @@
 
 import errno
 import threading
+from concurrent.futures import Future
 from pathlib import Path
 
 import pikepdf
@@ -511,3 +512,29 @@ def test_cancel_while_waiting_for_queue_slot(
     monkeypatch.setattr(r, "_wait_for_slot", lambda slots: False)  # cancelled while queue full
     summary = r.run(sources)
     assert [res.outcome for res in summary.results] == [Outcome.CANCELLED, Outcome.CANCELLED]
+
+
+def test_waiting_for_results_returns_to_python_regularly(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """One endless wait would hold back Ctrl+C on Windows until the batch is over."""
+    monkeypatch.setattr(workflow, "WAIT_STEP_SECONDS", 0.01)
+    steps: list[float | None] = []
+    result = Future.result
+
+    def recording(self: Future[object], timeout: float | None = None) -> object:
+        steps.append(timeout)
+        return result(self, timeout)
+
+    monkeypatch.setattr(Future, "result", recording)
+    synthetic.scanned_pdf(tmp_path / "a.pdf")
+    summary = BatchRunner(Settings(), FakeEngine(delay=0.3)).run([tmp_path])
+    assert summary.succeeded
+    assert len(steps) > 1 and set(steps) == {0.01}
+
+
+def test_a_timeout_error_raised_by_the_job_is_not_swallowed() -> None:
+    future: Future[object] = Future()
+    future.set_exception(TimeoutError("from the job"))
+    with pytest.raises(TimeoutError, match="from the job"):
+        BatchRunner._result_of(future)  # type: ignore[arg-type]

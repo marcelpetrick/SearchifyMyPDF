@@ -361,12 +361,15 @@ def exit_code(summary: BatchSummary) -> int:
     return EXIT_OK
 
 
-CANCEL_SIGNALS = (signal.SIGINT, signal.SIGTERM)
+def cancel_signals(module: object = signal) -> tuple[signal.Signals, ...]:
+    """The signals that cancel a run; Ctrl+Break (``SIGBREAK``) exists on Windows only."""
+    names = ("SIGINT", "SIGTERM", "SIGBREAK")
+    return tuple(getattr(module, name) for name in names if hasattr(module, name))
 
 
 @contextlib.contextmanager
 def cancel_on_signals(cancel: threading.Event, stdout: TextIO) -> Iterator[None]:
-    """Map SIGINT/SIGTERM to a clean batch cancel while the block runs.
+    """Map the :func:`cancel_signals` to a clean batch cancel while the block runs.
 
     The first signal sets ``cancel`` (queued jobs are cancelled, running engine process
     groups are terminated, staging files discarded); a second one interrupts at once.
@@ -385,7 +388,7 @@ def cancel_on_signals(cancel: threading.Event, stdout: TextIO) -> Iterator[None]
         stdout.write(f"\n{signal.Signals(signum).name}: cancelling…\n")
         stdout.flush()
 
-    previous = {sig: signal.signal(sig, handler) for sig in CANCEL_SIGNALS}
+    previous = {sig: signal.signal(sig, handler) for sig in cancel_signals()}
     try:
         yield
     finally:
