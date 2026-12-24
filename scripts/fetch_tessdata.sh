@@ -26,7 +26,7 @@ for lang in eng deu osd; do
     if [[ -f "${file}" ]] && echo "${SHA[$lang]}  ${file}" | sha256sum -c --quiet - 2>/dev/null; then
         continue
     fi
-    curl -fsSL --retry 3 -o "${file}.part" "${BASE_URL}/${lang}.traineddata"
+    curl -fsSL --retry 8 --retry-max-time 300 -o "${file}.part" "${BASE_URL}/${lang}.traineddata"
     echo "${SHA[$lang]}  ${file}.part" | sha256sum -c --quiet -
     mv "${file}.part" "${file}"
 done

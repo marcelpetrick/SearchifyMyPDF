@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.28.1 — 2026-12-24
+
+- ci: keep retrying the pinned language data for up to five minutes when GitHub answers with errors
+
 ## 0.28.0 — 2026-12-24
 
 - feat(update): signed self-update with verification, restart and rollback; inactive until a public key is built in (#2)

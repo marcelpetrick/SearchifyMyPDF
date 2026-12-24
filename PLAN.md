@@ -259,3 +259,4 @@ M2b ✅ (steps 21–31) · M3 🟡 Windows preview #10 · M4 🟡 macOS preview 
 | 0.27.9 | 2026-12-24 | build(deps): bundle Tesseract 5.5.6 in the Linux executable |
 | 0.27.10 | 2026-12-24 | fix(security): make PIL.ImageMath unimportable in the processes that parse documents (CVE-2026-137940) |
 | 0.28.0 | 2026-12-24 | feat(update): signed self-update with verification, restart and rollback; inactive until a public key is built in (#2) |
+| 0.28.1 | 2026-12-24 | ci: keep retrying the pinned language data for up to five minutes when GitHub answers with errors |
