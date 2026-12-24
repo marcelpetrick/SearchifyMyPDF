@@ -21,6 +21,7 @@ repository root themselves.
 | `prepare_release.sh` | Collect the tested executables of all platforms present in `dist/binary` (Linux required; Windows/macOS from the native builds), inventories, wheel, sdist and license into a release folder with `SHA256SUMS` and generated release notes (no rebuild). |
 | `docker_smoke.sh` | Build the CLI Docker image and smoke-test it offline on a synthetic folder (output, OCR words, unchanged original, exit code 3 for Ask). |
 | `run_mutation.sh` | Run mutmut on the core modules and enforce the mutation-score threshold (default 95 %); report in `reports/mutation.txt`. |
+| `run_isolated.sh` | Run a command in its own PID namespace; refuses when that is impossible (GitHub-hosted runners excepted). |
 | `mutation_score.py` | Compute the mutation score from `mutmut results`, excluding reviewed equivalents in `docs/mutation-equivalent.txt`. |
 | `benchmark.py` | Reproducible sequential/fixed/auto OCR benchmark on a synthetic corpus; records platform, versions, wall time, medians, peak memory. |
 | `screenshot.py` | Capture real screenshots of the running UI (real OCR batch) into `docs/media/`. |

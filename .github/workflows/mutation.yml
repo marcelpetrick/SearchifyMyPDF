@@ -1,9 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Mutation testing (mirrors ./localPipeline.sh --mutation): weekly, on demand, and on PRs
-# that touch the mutated core modules.
+# Mutation testing (mirrors ./localPipeline.sh --mutation): on every push to main, weekly,
+# on demand, and on PRs that touch the mutated core modules.
 name: Mutation
 
 on:
+  push:
+    branches: [main]
   schedule:
     - cron: "17 3 * * 1"
   workflow_dispatch:

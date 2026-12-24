@@ -9,15 +9,17 @@
 #
 # Targets and exclusions are configured in [tool.mutmut] (pyproject.toml). Writes the
 # full result list to reports/mutation.txt and fails when the killed share of
-# non-equivalent mutants drops below the threshold.
+# non-equivalent mutants drops below the threshold. mutmut runs in its own process
+# namespace (scripts/run_isolated.sh); without one, a local run is refused.
 set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${ROOT_DIR}"
 MIN_SCORE="${MIN_SCORE:-95}"
 if [[ "${1:-}" == "--min-score" ]]; then MIN_SCORE="$2"; fi
 export TESSDATA_PREFIX="${TESSDATA_PREFIX:-${ROOT_DIR}/.cache/tessdata}"
+scripts/run_isolated.sh true  # fail here: the output of the run below is discarded
 mkdir -p reports
 rm -rf mutants
-uv run --locked --no-sync mutmut run --max-children "$(nproc)" >/dev/null 2>&1 || true
+scripts/run_isolated.sh uv run --locked --no-sync mutmut run --max-children "$(nproc)" >/dev/null 2>&1 || true
 uv run --locked --no-sync mutmut results --all true > reports/mutation.txt 2>&1 || true
 uv run --locked --no-sync python scripts/mutation_score.py reports/mutation.txt --min "${MIN_SCORE}"

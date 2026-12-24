@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.27.5 — 2026-12-24
+
+- ci(mutation): run on every push to main; local runs are isolated in their own process namespace or refused
+
 ## 0.27.4 — 2026-12-24
 
 - fix(engine): never signal a process group for pid 1 or lower, and fail tests that try

@@ -183,12 +183,12 @@ scripts/commit.sh patch "fix(scope): message"   # bump version → gate → comm
 | binary / size | PyInstaller one-file executable built in Ubuntu 22.04 with Tesseract built from source; size budget 95 MB. Measurements are in [`docs/benchmarks.md`](docs/benchmarks.md). |
 | e2e | packaged executable in clean, **offline** containers without Python/Tesseract: CLI, real-life corpus, portable settings, read-only app folder, `docker stop` cancel, terminal prompts, GUI drop launch, desktop launcher on a real X server |
 | docker | builds the CLI image and runs its E2E tests offline (real-life corpus, `/config`, `docker stop`, non-root) |
-| mutation (opt-in, weekly in CI) | mutmut on the core, minimum 95 % — see [`docs/mutation-baseline.md`](docs/mutation-baseline.md) |
+| mutation (opt-in, on every push to `main` and weekly in CI) | mutmut on the core, minimum 95 % — see [`docs/mutation-baseline.md`](docs/mutation-baseline.md) |
 
 Workflows: **Local Pipeline** (push/PR, Python 3.12 full + 3.13), **Docker** (build, smoke,
 publish to GHCR), **Native builds** (Windows + macOS executables, smoke-tested), **Release** (tag `v*` →
 full Linux pipeline + native builds → public GitHub release with all three platforms,
-`SHA256SUMS`, inventories → download and verify the published assets), **Mutation** (weekly), **Dependencies** (pip-audit daily).
+`SHA256SUMS`, inventories → download and verify the published assets), **Mutation** (pushes to `main` and weekly), **Dependencies** (pip-audit daily).
 
 ### Documentation
 

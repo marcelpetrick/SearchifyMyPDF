@@ -2,7 +2,11 @@
 
 Tool: **mutmut 3.8.1** on Python 3.12 (`scripts/run_mutation.sh`, configuration in
 `[tool.mutmut]` of `pyproject.toml`). Run locally with `./localPipeline.sh --mutation`;
-GitHub runs it weekly and on demand (`.github/workflows/mutation.yml`).
+GitHub runs it on every push to `main`, weekly and on demand (`.github/workflows/mutation.yml`).
+
+Local runs are isolated in their own user and PID namespace (`scripts/run_isolated.sh`), so
+a mutated kill call cannot reach other processes; where `unshare` is not available the run is
+refused.
 
 ## Scope
 

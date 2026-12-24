@@ -252,3 +252,4 @@ M2b ✅ (steps 21–31) · M3 🟡 Windows preview #10 · M4 🟡 macOS preview 
 | 0.27.2 | 2026-11-13 | fix(security): the packaged app no longer grants reads to the folder it was saved in, and a hung PDF service is always reported as a timeout (#13) |
 | 0.27.3 | 2026-11-27 | build(deps): refresh Python pins, the lockfile, uv and the bundled Linux Tesseract; correct release and security documentation |
 | 0.27.4 | 2026-12-24 | fix(engine): never signal a process group for pid 1 or lower, and fail tests that try |
+| 0.27.5 | 2026-12-24 | ci(mutation): run on every push to main; local runs are isolated in their own process namespace or refused |
