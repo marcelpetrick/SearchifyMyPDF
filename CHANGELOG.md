@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.27.10 — 2026-12-24
+
+- fix(security): make PIL.ImageMath unimportable in the processes that parse documents (CVE-2026-137940)
+
 ## 0.27.9 — 2026-12-24
 
 - build(deps): bundle Tesseract 5.5.6 in the Linux executable

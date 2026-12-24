@@ -32,6 +32,7 @@ from pathlib import Path
 from typing import IO, Any
 
 from searchify_pdf.domain.jobs import Reason
+from searchify_pdf.engines.pillow_guard import block_image_math
 
 SERVICE_FLAG = "--searchify-pdf-service"
 MAX_HEADER = 16 * 1024 * 1024
@@ -232,6 +233,7 @@ def serve(inp: IO[bytes], out: IO[bytes]) -> int:
 
 
 def main() -> int:
+    block_image_math()  # before anything imports Pillow
     # load the native parsers before the sandbox narrows what may be read
     import pikepdf  # noqa: F401
     import PIL.PngImagePlugin  # noqa: F401

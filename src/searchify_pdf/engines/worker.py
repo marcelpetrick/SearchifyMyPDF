@@ -17,6 +17,8 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+from searchify_pdf.engines.pillow_guard import block_image_math
+
 WORKER_FLAG = "--searchify-engine-worker"
 OTHER_ERROR = 15
 PERMISSION_ERROR = 5  # OCRmyPDF's "file access error"
@@ -80,6 +82,7 @@ def confine(source: Path) -> None:
 
 
 def main(argv: list[str]) -> int:
+    block_image_math()  # before anything imports Pillow
     if len(argv) != 1:
         print("usage: worker '<json request>'", file=sys.stderr)
         return 1

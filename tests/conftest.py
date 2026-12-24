@@ -9,10 +9,13 @@ is not set we fall back to ``.cache/tessdata`` if present, so plain ``pytest`` w
 from __future__ import annotations
 
 import os
+import sys
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 
+from searchify_pdf.engines.pillow_guard import BLOCKED_MODULES
 from tests.signal_guard import guarded_kill, guarded_killpg
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -28,6 +31,15 @@ def _guarded_signals(monkeypatch: pytest.MonkeyPatch) -> None:
         return
     monkeypatch.setattr(os, "kill", guarded_kill(os.kill))
     monkeypatch.setattr(os, "killpg", guarded_killpg(os.killpg, os.getpgrp))
+
+
+@pytest.fixture(autouse=True)
+def _unblocked_imports() -> Iterator[None]:
+    """Tests that run a parser process's ``main`` in-process leave no import blocks behind."""
+    yield
+    for name in BLOCKED_MODULES:
+        if sys.modules.get(name, sys) is None:
+            del sys.modules[name]
 
 
 @pytest.fixture(autouse=True)

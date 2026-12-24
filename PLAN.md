@@ -257,3 +257,4 @@ M2b ✅ (steps 21–31) · M3 🟡 Windows preview #10 · M4 🟡 macOS preview 
 | 0.27.7 | 2026-12-24 | build(deps): OCRmyPDF 17.16.0, pikepdf 10.19.0, PySide6 6.12.1, pypdfium2 5.16.0 and refreshed tooling |
 | 0.27.8 | 2026-12-24 | build(deps): uv 0.14.0 and setup-uv v10.4.2 |
 | 0.27.9 | 2026-12-24 | build(deps): bundle Tesseract 5.5.6 in the Linux executable |
+| 0.27.10 | 2026-12-24 | fix(security): make PIL.ImageMath unimportable in the processes that parse documents (CVE-2026-137940) |
