@@ -1,0 +1,61 @@
+name: Test report
+description: Tell us how Searchify PDF behaved on your computer (from the manual test script)
+title: "Test report: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for testing with the [manual test script](https://github.com/marcelpetrick/SearchifyMyPDF/blob/main/docs/manual-test-script.md).
+
+        **This report is public.** Do not attach documents, and leave out names, e-mail addresses, private file or folder names and passwords. Only the sample files of the script are needed.
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options:
+        - Linux with GNOME
+        - Linux with KDE Plasma
+        - Linux with another desktop
+        - Windows 11
+        - Windows 10
+        - macOS, Apple silicon
+        - macOS, Intel
+    validations:
+      required: true
+  - type: input
+    id: system-version
+    attributes:
+      label: Version of the system
+      description: For Linux also the distribution, the desktop version, and X11 or Wayland if you know it.
+      placeholder: "Ubuntu 24.04, GNOME 46, Wayland"
+    validations:
+      required: true
+  - type: input
+    id: app-version
+    attributes:
+      label: Version of Searchify PDF
+      description: It is part of the file name, and shown in the tab "About".
+    validations:
+      required: true
+  - type: textarea
+    id: results
+    attributes:
+      label: Results
+      description: One line per step. Write "ok", "not accepted" or what happened instead.
+      placeholder: |
+        B1 ok
+        B5 not accepted: the file jumped back
+    validations:
+      required: true
+  - type: textarea
+    id: messages
+    attributes:
+      label: Warnings or error messages
+      description: The exact words, for example of a security warning at the first start. Replace private names by "XXX".
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: This report contains no personal documents or personal data.
+          required: true

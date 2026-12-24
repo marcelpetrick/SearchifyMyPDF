@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.30.2 — 2026-12-24
+
+- docs(testing): manual test script, report form and a clearer desktop matrix (#7)
+
 ## 0.30.1 — 2026-12-24
 
 - ci(native): test the built files through console, Windows shell and Finder events (#10, #11)
