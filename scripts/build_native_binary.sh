@@ -20,7 +20,10 @@
 #   5. --store-settings-in-profile writes to this platform's profile folder and the
 #      next run uses those settings (ADR 0012),
 #   6. --check-update reaches GitHub over TLS with the OS certificate store (ADR 0014).
-# Writes OUT_DIR/searchify-pdf-VERSION-<os>-<arch>[.exe] plus .components.json and .sha256.
+# Writes OUT_DIR/searchify-pdf-VERSION-<os>-<arch>[.exe] plus .components.json and .sha256;
+# on macOS also the same application as a bundle, OUT_DIR/searchify-pdf-VERSION-<os>-<arch>.app.zip.
+# tests/native checks the built files through the Windows shell, the console and Finder's
+# open events (see native.yml).
 set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${ROOT_DIR}"
@@ -59,6 +62,9 @@ uv run --no-sync python scripts/generate_inventory.py \
     --tessdata "${WORK}/tessdata" --out "${WORK}/meta/components.json" \
     --licenses-dir "${WORK}/meta/licenses"
 
+export SEARCHIFY_VERSION="${VERSION}" SEARCHIFY_ICON="${WORK}/meta/icon.png"  # macOS bundle
+if [[ "${PLATFORM}" == macos-* ]]; then uv run --no-sync python scripts/render_icon.py "${SEARCHIFY_ICON}"; fi
+
 SEARCHIFY_BINARY_NAME="${NAME}" SEARCHIFY_TESSDATA="${WORK}/tessdata" \
 SEARCHIFY_INVENTORY="${WORK}/meta/components.json" SEARCHIFY_LICENSES="${WORK}/meta/licenses" \
     uv run --no-sync pyinstaller --noconfirm --clean --log-level WARN \
@@ -68,6 +74,9 @@ BINARY="${OUT}/${NAME}${EXT}"
 cp "${WORK}/dist/${NAME}${EXT}" "${BINARY}"
 cp "${WORK}/meta/components.json" "${OUT}/${NAME}${EXT}.components.json"
 (cd "${OUT}" && sha256sum "${NAME}${EXT}" > "${NAME}${EXT}.sha256")
+if [[ "${PLATFORM}" == macos-* ]]; then
+    scripts/package_macos_app.sh zip "${WORK}/dist/Searchify PDF.app" "${OUT}/${NAME}.app.zip"
+fi
 ls -la "${OUT}"
 
 # --- smoke tests of the built executable ---------------------------------------------------

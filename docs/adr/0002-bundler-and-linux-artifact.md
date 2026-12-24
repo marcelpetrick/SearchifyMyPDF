@@ -22,5 +22,8 @@ validated equivalent". Settings must live beside the real application file.
 without Python/Tesseract (CLI, portable settings, read-only app folder, GUI offscreen).
 
 ## Consequences
-One file per OS/architecture. AppImage desktop integration is replaced by an explicit
+One file per OS/architecture. macOS additionally gets the same application as a one-folder
+`.app` bundle (PyInstaller deprecates one-file bundles), packed with `ditto` as
+`<executable name>.app.zip` so that symbolic links and signatures survive the download. The
+plain executable stays: the command line and the updater use it. AppImage desktop integration is replaced by an explicit
 `--install-desktop-entry` launcher (ADR 0005). Start-up extracts to a temp dir (~1 s).

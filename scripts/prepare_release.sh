@@ -13,7 +13,8 @@
 # release workflow downloaded them) with its component inventory, the wheel and sdist
 # from dist/, the GPL license, and writes SHA256SUMS and RELEASE_NOTES.md (commit,
 # downloads, changelog entry, known limitations, source offer). Nothing is rebuilt here.
-# The Linux executable is required; the others are listed when present.
+# The Linux executable is required; the others are listed when present. On macOS the plain
+# executable keeps its name (the updater relies on it) and the bundle is NAME.app.zip.
 set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VERSION="${1:?version}"
@@ -23,12 +24,14 @@ BIN="${ROOT_DIR}/dist/binary"
 LINUX="searchify-pdf-${VERSION}-linux-x86_64"
 WINDOWS="searchify-pdf-${VERSION}-windows-x86_64.exe"
 MACOS="searchify-pdf-${VERSION}-macos-arm64"
+MACOS_INTEL="searchify-pdf-${VERSION}-macos-x86_64"
 rm -rf "${OUT}" && mkdir -p "${OUT}"
 test -f "${BIN}/${LINUX}" || { echo "missing ${BIN}/${LINUX}" >&2; exit 1; }
-for name in "${LINUX}" "${WINDOWS}" "${MACOS}"; do
+for name in "${LINUX}" "${WINDOWS}" "${MACOS}" "${MACOS_INTEL}"; do
     if [[ -f "${BIN}/${name}" ]]; then
         cp "${BIN}/${name}" "${BIN}/${name}.components.json" "${OUT}/"
     fi
+    if [[ -f "${BIN}/${name}.app.zip" ]]; then cp "${BIN}/${name}.app.zip" "${OUT}/"; fi
 done
 cp "${ROOT_DIR}"/dist/searchify_pdf-"${VERSION}"*.whl "${OUT}/"
 cp "${ROOT_DIR}"/dist/searchify_pdf-"${VERSION}".tar.gz "${OUT}/searchify_pdf-${VERSION}-source.tar.gz"
@@ -52,7 +55,10 @@ COMMIT="$(git -C "${ROOT_DIR}" rev-parse HEAD)"
         echo "| 🪟 Windows 10/11 x86-64 — **preview** | \`${WINDOWS}\` | smoke tests of the built executable: version, licenses, GUI drop (offscreen), CLI conversion with the bundled Tesseract |"
     fi
     if [[ -f "${OUT}/${MACOS}" ]]; then
-        echo "| 🍎 macOS 15+ Apple silicon (arm64) — **preview** | \`${MACOS}\` | same smoke tests as Windows |"
+        echo "| 🍎 macOS 15+ Apple silicon (arm64) — **preview** | \`${MACOS}.app.zip\` (application), \`${MACOS}\` (command line) | same smoke tests as Windows; the application is opened with files through Launch Services |"
+    fi
+    if [[ -f "${OUT}/${MACOS_INTEL}" ]]; then
+        echo "| 🍎 macOS 15+ Intel (x86-64) — **preview** | \`${MACOS_INTEL}.app.zip\` (application), \`${MACOS_INTEL}\` (command line) | same as Apple silicon |"
     fi
     echo
     echo "Verify the download: \`sha256sum -c SHA256SUMS --ignore-missing\`."
@@ -64,8 +70,10 @@ COMMIT="$(git -C "${ROOT_DIR}" rev-parse HEAD)"
         echo "  A console window opens next to the app window (it also serves the \`--cli\` mode)."
     fi
     if [[ -f "${OUT}/${MACOS}" ]]; then
-        echo "- **macOS:** the executable is not notarized yet. In Terminal:"
-        echo "  \`xattr -d com.apple.quarantine ${MACOS}; chmod +x ${MACOS}; ./${MACOS}\`."
+        echo "- **macOS:** unzip \`…app.zip\` and move *Searchify PDF* into a folder you can write to before the first start;"
+        echo "  the settings are stored beside it. Not notarized yet: macOS blocks the first start, then allow it under"
+        echo "  *System Settings → Privacy & Security → Open Anyway*. Drop PDFs or folders on its icon in Finder or the Dock."
+        echo "  Command line: \`xattr -d com.apple.quarantine ${MACOS}; chmod +x ${MACOS}; ./${MACOS}\`."
     fi
     echo "- Settings are stored in \`searchify-pdf.settings.json\` beside the executable (portable). If that folder is read-only,"
     echo "  the app offers to keep them in your user profile instead (\`--store-settings-in-profile\` on the command line)."
@@ -96,7 +104,7 @@ COMMIT="$(git -C "${ROOT_DIR}" rev-parse HEAD)"
     echo
     echo "## Known limitations"
     echo
-    echo "- Windows and macOS builds are unsigned previews. Native runners run unit, UI and OCR integration tests and smoke-test the built executables."
+    echo "- Windows and macOS builds are previews without a publisher signature. Native runners run unit, UI and OCR integration tests and smoke-test the built executables."
     echo "- Digitally signed PDFs are rejected (a copy would invalidate the signature); originals stay untouched."
     echo "- Pages mixing digital text with scanned regions keep their existing text unchanged in 'keep existing text' mode."
     echo "- Bundled OCR languages: English and German. Handwriting and poor scans are not guaranteed."

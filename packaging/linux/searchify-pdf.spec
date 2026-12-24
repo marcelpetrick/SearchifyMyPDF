@@ -149,6 +149,13 @@ if sys.platform == "win32":
             and os.path.dirname(os.path.abspath(src)).lower() == tesseract_dir.lower()
         )
     ]
+# macOS signing: ad-hoc unless a real identity was imported (scripts/package_macos_app.sh).
+signing = {}
+if sys.platform == "darwin" and os.environ.get("SEARCHIFY_CODESIGN_IDENTITY"):
+    signing = {
+        "codesign_identity": os.environ["SEARCHIFY_CODESIGN_IDENTITY"],
+        "entitlements_file": os.path.join(ROOT, "packaging/macos/entitlements.plist"),
+    }
 pyz = PYZ(a.pure)
 exe = EXE(
     pyz,
@@ -164,4 +171,51 @@ exe = EXE(
     upx=False,
     console=True,
     runtime_tmpdir=None,
+    **signing,
 )
+if sys.platform == "darwin":
+    # The same application as a bundle for Finder and Dock: one-folder (one-file bundles are
+    # deprecated in PyInstaller) and windowed (console=True would make it background-only).
+    # argv emulation stays off: Qt receives the open events itself (FileOpenFilter).
+    version = os.environ["SEARCHIFY_VERSION"]
+    app_exe = EXE(
+        pyz,
+        a.scripts,
+        [],
+        exclude_binaries=True,
+        name="searchify-pdf",
+        debug=False,
+        strip=False,
+        upx=False,
+        console=False,
+        argv_emulation=False,
+        **signing,
+    )
+    app_files = COLLECT(app_exe, a.binaries, a.datas, strip=False, upx=False, name="searchify-pdf-app")
+    BUNDLE(
+        app_files,
+        name="Searchify PDF.app",
+        icon=os.environ["SEARCHIFY_ICON"],
+        bundle_identifier="it.marcelpetrick.searchify-pdf",
+        version=version,
+        info_plist={
+            "CFBundleVersion": version,
+            "LSMinimumSystemVersion": "15.0",
+            "LSApplicationCategoryType": "public.app-category.productivity",
+            "NSHumanReadableCopyright": "Copyright (C) 2026 Marcel Petrick, GPL-3.0-or-later",
+            # "Alternate": offered under "Open With" and accepts drops, but never becomes
+            # the default application for PDFs or folders.
+            "CFBundleDocumentTypes": [
+                {
+                    "CFBundleTypeName": type_name,
+                    "CFBundleTypeRole": "Viewer",
+                    "LSHandlerRank": "Alternate",
+                    "LSItemContentTypes": [content_type],
+                }
+                for type_name, content_type in (
+                    ("PDF document", "com.adobe.pdf"),
+                    ("Folder", "public.folder"),
+                )
+            ],
+        },
+    )

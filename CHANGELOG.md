@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.30.0 — 2026-12-24
+
+- build(macos): application bundle beside the plain executable, optional signing and an Intel build (#11)
+
 ## 0.29.0 — 2026-12-24
 
 - feat(macos): files opened from Finder are processed in the background as one batch (#11)
