@@ -20,10 +20,11 @@ import os
 import shutil
 import subprocess
 import tempfile
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from searchify_pdf.domain.languages import PackError
 from searchify_pdf.domain.text_quality import UNKNOWN, TextQuality, assess, sample_pages
 from searchify_pdf.engines.ocrmypdf_engine import recognition_order
 from searchify_pdf.engines.pdf_inspect import PdfInfo, PdfInspectionError, render_pages
@@ -50,19 +51,25 @@ class TesseractTextChecker:
         *,
         tesseract: str = "tesseract",
         timeout_seconds: float = 120.0,
+        language_folder: Callable[[Sequence[str], Path], Path | None] = lambda _codes, _dir: None,
     ) -> None:
+        self.codes = tuple(languages)
+        self.language_folder = language_folder  # private copy when packs are used (ADR 0018)
         self.languages = "+".join(recognition_order(languages))
         self.tesseract = tesseract
         self.timeout_seconds = timeout_seconds
 
-    def _recognize(self, exe: str, image: Path) -> str:
+    def _recognize(self, exe: str, image: Path, tessdata: Path | None) -> str:
+        env = {**os.environ, "OMP_THREAD_LIMIT": "1"}
+        if tessdata is not None:
+            env["TESSDATA_PREFIX"] = str(tessdata)
         done = subprocess.run(
             [exe, str(image), "stdout", "-l", self.languages],
             capture_output=True,
             text=True,
             timeout=self.timeout_seconds,
             check=True,
-            env={**os.environ, "OMP_THREAD_LIMIT": "1"},
+            env=env,
         )
         return done.stdout
 
@@ -74,11 +81,12 @@ class TesseractTextChecker:
         password = info.protection.password if info.protection else ""
         folder = Path(tempfile.mkdtemp(prefix="searchify-check-"))
         try:
+            tessdata = self.language_folder(self.codes, folder)
             existing = _extract(source, password, pages, folder)
             images = [folder / f"{index}.png" for index in pages]
             with ThreadPoolExecutor(len(images), thread_name_prefix="text-check") as pool:
-                fresh = list(pool.map(lambda image: self._recognize(exe, image), images))
-        except (OSError, ValueError, subprocess.SubprocessError, PdfInspectionError):
+                fresh = list(pool.map(lambda image: self._recognize(exe, image, tessdata), images))
+        except (OSError, ValueError, subprocess.SubprocessError, PdfInspectionError, PackError):
             return UNKNOWN
         finally:
             shutil.rmtree(folder, ignore_errors=True)

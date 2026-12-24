@@ -69,6 +69,46 @@ font cannot draw them, so this was not caught before; the quality documents use 
 DejaVu fonts in `tests/fixtures/fonts` (provenance in `SOURCES.md`). Old print stays
 below 100 %: ligatures, hyphenation and 1950s typefaces cause the remaining misses.
 
+### Other scripts (ADR 0018)
+
+Measured on 2026-12-24 with the installable packs (tessdata_fast 4.1.0), Tesseract 5.5.5
+and OCRmyPDF 17.14.2 on Linux, through the whole workflow with default settings and only
+the language of the page selected. The text is read back from the finished PDF.
+**One clean, synthetic page of three lines per script at 300 dpi**
+(`tests/fixtures/languages`): 100 % here does not promise the same for real scans.
+
+| Language | Script | Characters | Words | Gate (characters / words) |
+| --- | --- | --- | --- | --- |
+| `pol` | Latin with diacritics | 100 % | 100 % | ≥ 95 % / ≥ 90 % |
+| `rus` | Cyrillic | 100 % | 100 % | ≥ 95 % / ≥ 90 % |
+| `ell` | Greek | 100 % | 86.7 % | ≥ 95 % / ≥ 80 % |
+| `ara` | Arabic, right to left | 100 % | 100 % | ≥ 95 % / ≥ 90 % |
+| `heb` | Hebrew, right to left | 100 % | 100 % | ≥ 95 % / ≥ 90 % |
+| `hin` | Devanagari | **93.8 %** | **75.0 %** | ≥ 90 % / ≥ 65 % |
+| `chi_sim` | Chinese | 100 % | not counted | ≥ 95 % |
+| `jpn` | Japanese | 100 % | not counted | ≥ 95 % |
+| `kor` | Korean | **61.8 %** | not counted | ≥ 55 % |
+
+Characters = 1 − edit distance / length, without white space, in reading order, so text
+stored in the wrong direction scores low. Words = found in order; not gated for Chinese,
+Japanese and Korean.
+
+- **Korean is weak.** Tesseract's automatic page layout analysis cuts off the ends of the
+  lines. With another layout mode (`--psm 4` or `6`) Tesseract read the same page without an
+  error, so the model is not the cause. The spaces between words are missing in the
+  extracted text too, so a search for several words will probably fail (not tried).
+- **Hindi is weak in the finished PDF.** Tesseract alone read the page without an error, but
+  in the text layer some words with the vowel sign ि contain stray characters. `pdftotext`
+  splits such words as well, so a search will probably miss them (not tried in a viewer).
+- **Greek** sometimes loses the space between two words, here twice.
+- **Fonts matter.** OCRmyPDF writes the text layer with an installed Noto font for the
+  script and otherwise with its own font without visible glyphs. This machine has the Noto
+  fonts. The Docker image and the CI setup do not install them, and results there have not
+  been measured.
+- The other 23 installable languages have no quality test.
+
+`reports/language-quality/` holds the figures, the text and the PDFs of the last run.
+
 ## Existing-text cross-check (PLAN step 34, ADR 0013)
 
 Agreement between a PDF's existing text and a fresh recognition of up to 3 pages

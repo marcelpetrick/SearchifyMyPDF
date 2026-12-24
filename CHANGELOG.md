@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.31.0 — 2026-12-24
+
+- feat(languages): install, verify and use 32 additional OCR languages from Settings, the command line or a local file (#3)
+
 ## 0.30.3 — 2026-12-24
 
 - docs: owner decision paper and monetization options note (#12, #8)

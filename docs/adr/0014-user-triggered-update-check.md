@@ -36,7 +36,7 @@ Stage 1 checks the version, and the user installs the update:
   both versions and offers to open that release's page in the browser. Only
   `https://github.com/marcelpetrick/SearchifyMyPDF/releases/…` URLs are opened; anything
   else in the answer falls back to the releases page.
-- **Nothing is downloaded or replaced.** Failures (offline, TLS, rate limit, unexpected
+- **The check downloads and replaces nothing** (language packs: ADR 0018). Failures (offline, TLS, rate limit, unexpected
   answer) become a message; the check never raises.
 - The GUI runs the check on a daemon thread and delivers the result through a Qt signal,
   so the window stays responsive and closing it never waits for the network.

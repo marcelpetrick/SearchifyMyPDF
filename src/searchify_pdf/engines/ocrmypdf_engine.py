@@ -22,6 +22,7 @@ import contextlib
 import functools
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -30,19 +31,24 @@ import tempfile
 import threading
 import time
 from collections.abc import Callable, Sequence
+from pathlib import Path
 
 import psutil
 
 from searchify_pdf.domain.jobs import Reason
+from searchify_pdf.domain.languages import PackError
 from searchify_pdf.engines.base import (
     EngineCapabilities,
     EngineRequest,
     EngineResult,
+    LanguagePacks,
     OcrMode,
     TextChecker,
 )
+from searchify_pdf.engines.language_data import BaseData, build_folder
 from searchify_pdf.engines.worker import WORKER_FLAG
 from searchify_pdf.platform.process import own_console_flags
+from searchify_pdf.storage.atomic import classify_os_error
 
 EXIT_REASONS: dict[int, Reason] = {
     1: Reason.ENGINE_FAILED,  # bad arguments
@@ -59,6 +65,8 @@ EXIT_REASONS: dict[int, Reason] = {
 POLL_SECONDS = 0.1
 TERMINATE_GRACE_SECONDS = 3.0
 MAX_DETAIL_CHARS = 2000
+TESSDATA_ENV = "TESSDATA_PREFIX"
+_LIST_HEADER = re.compile(r'in "(.+)" \(\d+\)')  # List of available languages in "…" (3):
 
 
 def recognition_order(languages: Sequence[str]) -> tuple[str, ...]:
@@ -132,16 +140,20 @@ class OcrmypdfEngine:
         command: Callable[[], list[str]] = worker_command,
         tesseract: str = "tesseract",
         clock: Callable[[], float] = time.monotonic,
+        packs: LanguagePacks | None = None,
     ) -> None:
+        self._packs = packs
         self._command = command
         self._tesseract = tesseract
         self._clock = clock
 
     @functools.cached_property
-    def _tesseract_info(self) -> tuple[str, tuple[str, ...]]:
+    def _tesseract_info(self) -> tuple[str, BaseData]:
+        """Version and own language data (bundle or system) of the Tesseract in use."""
+        nothing = BaseData(None, ())
         exe = shutil.which(self._tesseract)
         if exe is None:
-            return "", ()
+            return "", nothing
         try:
             version = subprocess.run(
                 [exe, "--version"], capture_output=True, text=True, timeout=30, check=False
@@ -150,7 +162,7 @@ class OcrmypdfEngine:
                 [exe, "--list-langs"], capture_output=True, text=True, timeout=30, check=False
             )
         except (OSError, subprocess.TimeoutExpired):
-            return "", ()
+            return "", nothing
         first = (version.stdout or version.stderr).strip().splitlines()
         version_text = first[0].removeprefix("tesseract ").strip() if first else "unknown"
         languages = tuple(
@@ -160,16 +172,33 @@ class OcrmypdfEngine:
                 if line.strip() and line.strip() != "osd"
             )
         )
-        return version_text, languages
+        header = _LIST_HEADER.search(langs.stdout)
+        candidates = [os.environ.get(TESSDATA_ENV), header.group(1) if header else None]
+        folder = next((Path(c) for c in candidates if c and Path(c).is_dir()), None)
+        return version_text, BaseData(folder, languages)
+
+    def _available_languages(self) -> tuple[str, ...]:
+        installed = self._packs.installed() if self._packs else ()
+        return tuple(sorted({*self._tesseract_info[1].languages, *installed}))
+
+    def language_folder(
+        self, languages: Sequence[str], parent: Path, *, orientation: bool = False
+    ) -> Path | None:
+        """A private copy of the needed models below ``parent``, if packs are involved."""
+        if self._packs is None:
+            return None
+        base = self._tesseract_info[1]
+        return build_folder(parent, languages, base, self._packs, orientation=orientation)
 
     def capabilities(self) -> EngineCapabilities:
         import ocrmypdf
 
-        tess_version, languages = self._tesseract_info
+        tess_version = self._tesseract_info[0]
         return EngineCapabilities(
             name=f"OCRmyPDF {ocrmypdf.__version__} / Tesseract {tess_version or 'missing'}",
             version=str(ocrmypdf.__version__),
-            available_languages=languages,
+            available_languages=self._available_languages(),
+            builtin_languages=self._tesseract_info[1].languages,
             supports_redo=True,
             redo_supports_deskew=False,
         )
@@ -177,15 +206,17 @@ class OcrmypdfEngine:
     def text_checker(self, languages: tuple[str, ...]) -> TextChecker:
         from searchify_pdf.engines.text_check import TesseractTextChecker
 
-        return TesseractTextChecker(languages, tesseract=self._tesseract)
+        return TesseractTextChecker(
+            languages, tesseract=self._tesseract, language_folder=self.language_folder
+        )
 
     def readiness_problem(self, languages: Sequence[str]) -> tuple[Reason, str] | None:
-        version, available = self._tesseract_info
-        if not version:
+        if not self._tesseract_info[0]:
             return Reason.ENGINE_MISSING, "tesseract"
+        available = self._available_languages()
         missing = [lang for lang in languages if lang not in available]
         if missing:
-            return Reason.ENGINE_MISSING, "+".join(missing)
+            return Reason.LANGUAGE_MISSING, "+".join(missing)
         return None
 
     def build_request_json(self, request: EngineRequest) -> tuple[str, tuple[Reason, ...]]:
@@ -215,6 +246,20 @@ class OcrmypdfEngine:
         for name in ("TMPDIR", "TEMP", "TMP"):
             env[name] = workdir.name
         with workdir, tempfile.TemporaryFile() as log:
+            try:
+                tessdata = self.language_folder(
+                    request.languages, Path(workdir.name), orientation=request.rotate_pages
+                )
+            except PackError as exc:
+                missing = exc.code == "not_installed"
+                reason = Reason.LANGUAGE_MISSING if missing else Reason.LANGUAGE_DAMAGED
+                return EngineResult(False, reason, exc.detail, notes)
+            except OSError as exc:
+                full = classify_os_error(exc) == "disk_full"
+                reason = Reason.DISK_FULL if full else Reason.WRITE_FAILED
+                return EngineResult(False, reason, str(exc), notes)
+            if tessdata is not None:
+                env[TESSDATA_ENV] = str(tessdata)
             try:
                 process = subprocess.Popen(
                     [*self._command(), payload],

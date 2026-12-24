@@ -3,7 +3,7 @@
 The initial review covered version 0.16.x on 2026-11-10. At that point, the packaged
 Linux executable, CLI and Docker image ran native PDF and image parsers with the
 process's ordinary privileges. Rows 16–17 describe the sandboxing
-and rows 18–21 the self-update added since then.
+rows 18–21 the self-update and row 22 the language packs added since then.
 
 | # | Area | Finding / threat | Mitigation | Evidence |
 | --- | --- | --- | --- | --- |
@@ -28,6 +28,7 @@ and rows 18–21 the self-update added since then.
 | 19 | Self-update: downgrade and version confusion | A genuine but old or test build is offered as the new version | Only a higher version is accepted; the signed list must contain the exact file name with version, OS and architecture; only plain `vX.Y.Z` tags are signed, since test builds carry the final version number | `test_downgrade_and_unusable_versions_are_refused`, `test_only_final_versions_are_signed` |
 | 20 | Self-update: interruption | Power loss, full disk, a second instance or a broken new version leaves no working app | Same-folder atomic renames, journal, lock; the previous version stays until the new one confirmed its start, and is put back when the new one ends early; other running copies stop the update; the updater never kills a process | `test_power_loss_between_steps`, `test_power_loss_before_the_swap`, `test_power_loss_after_the_swap`, `test_new_version_that_fails_is_rolled_back` |
 | 21 | Self-update: unwanted or unbounded traffic | Downloads without consent, endless or redirected transfers | Explicit request plus confirmation (never without a terminal on the command line); URLs built by the app; HTTPS-only redirects, OS certificate store, size and time limits, Cancel | `test_never_without_a_terminal`, `test_download_limits`, `test_redirects_must_stay_on_https` |
+| 22 | Language packs | Tampered or oversized model, unwanted traffic, a worker changing an installed pack | Installed on explicit request only. HTTPS including redirects, OS certificate store, generic client name, reading stops above the catalogued size. Size and SHA-256 must match the built-in catalogue before the atomic publish and on every use; file names come from the catalogue only. The sandboxed worker gets private copies (ADR 0018) | `test_language_packs.py`, `test_language_engine_cli.py`, `test_language_dialog.py`, `test_language_packs_ocr.py` |
 
 Residual risks (tracked as issues): memory-safety bugs in native parsers. The OCR worker
 and the PDF service are sandboxed on every platform (rows 16–17, ADRs 0016–0017). On

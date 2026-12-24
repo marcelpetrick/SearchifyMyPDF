@@ -16,8 +16,8 @@
 **Make scanned PDFs searchable.** Drop a PDF or a whole folder onto Searchify PDF and it
 writes a searchable copy right next to each original — `Contracts/2025/Acme.pdf` becomes
 `Contracts/2025/Acme_searchable.pdf`. Text recognition runs **locally** (OCRmyPDF +
-Tesseract, English and German bundled); documents are never uploaded, originals are never
-modified, and no Python or OCR installation is needed.
+Tesseract, English and German bundled, more languages on request); documents are never
+uploaded, originals are never modified, and no Python or OCR installation is needed.
 
 **Author: Marcel Petrick <mail@marcelpetrick.it>**
 
@@ -69,6 +69,8 @@ modified, and no Python or OCR installation is needed.
   `--store-settings-in-profile`).
 - **Light/dark themes, English/German UI**, keyboard shortcuts (Ctrl+O, Ctrl+Shift+O,
   Ctrl+Enter, Esc, Ctrl+S), status text never relies on colour alone.
+- **32 more document languages** on request: *Settings → More languages…* downloads a
+  language or installs it from a file, see [Document languages](#document-languages).
 - **Optional local statistics** (off by default): counts, configured languages, true
   medians; per-page time is shown as a labelled estimate.
 - **About & licenses** offline, generated from the real build inputs.
@@ -140,6 +142,38 @@ searchify-pdf --licenses | --version | --help
 Exit codes: `0` success · `1` failures or cancelled · `2` usage error · `3` a decision is
 required ("Ask me" policy without a terminal — nothing was overwritten).
 
+### Document languages
+
+English and German are built in. Other languages are installed only when you ask for them:
+
+- **Window:** *Settings → More languages…* lists the languages with their size and status.
+  *Install* downloads the selected one, *Install from file…* takes a file you already have,
+  *Remove* deletes it. Then tick the language in Settings.
+- **Command line:**
+
+```bash
+searchify-pdf --list-languages                    # code, name, size, status
+searchify-pdf --install-language fra+pol          # download
+searchify-pdf --install-language-file fra.traineddata
+searchify-pdf --remove-language pol
+searchify-pdf --cli --languages fra+eng ~/Scans   # use it
+```
+
+- **Offline:** download `<code>.traineddata` from
+  [tessdata_fast 4.1.0](https://github.com/tesseract-ocr/tessdata_fast/tree/4.1.0) on
+  another computer and install it from the file. Other versions and unknown files are
+  rejected.
+- **Checked:** every file must match the size and SHA-256 built into the app, before it is
+  stored and again each time it is used.
+- **Where:** in `searchify-pdf.languages/` beside the settings file. In a read-only folder,
+  the app says what to do.
+- Select only the languages your documents contain. If a selected language is not
+  installed, documents fail with a message that names it.
+- **Quality:** nine languages in different scripts were tested on one clean page each.
+  **Korean and Hindi are weak:** a third of the Korean text was lost, and a quarter of the
+  Hindi words were damaged. The others have not been tested. See
+  [`docs/benchmarks.md`](docs/benchmarks.md#other-scripts-adr-0018).
+
 ### Docker (headless CLI)
 
 ```bash
@@ -164,6 +198,14 @@ services:
 Run `docker compose run --rm searchify /data` from the directory with the Compose
 file. The container user needs write access to `./scans` to save adjacent copies.
 
+Language packs are kept in `/config` as well. Install them once with network access; the
+container user (uid 1000) needs write access to the folder:
+
+```bash
+docker run --rm -v "$PWD/.searchify:/config" \
+    ghcr.io/marcelpetrick/searchifymypdf:latest --install-language fra
+```
+
 ### Making copies findable
 
 Desktop search tools index the embedded text. On Windows, PDF content indexing must be
@@ -186,7 +228,7 @@ scripts/commit.sh patch "fix(scope): message"   # bump version → gate → comm
 
 | Stage | What |
 | --- | --- |
-| sync / tessdata | `uv sync --locked`; pinned, SHA-256-verified language data |
+| sync / tessdata / languages | `uv sync --locked`; pinned, SHA-256-verified language data, and the packs for the OCR tests in other scripts |
 | format / lint / types / headers | Black, Ruff, mypy `--strict`, SPDX GPL headers |
 | tests | pytest: unit + property tests, integration with **real OCR** (synthetic documents and a real-life corpus of public-domain / CC BY-SA scans 1929–1967, English and German — see `tests/fixtures/real/SOURCES.md`), a **recognition quality gate** against full ground truth (synthetic EN/DE incl. umlauts, real 1950 print; see [`docs/benchmarks.md`](docs/benchmarks.md#recognition-quality-plan-step-31)), UI tests offscreen (pytest-qt), fault/adversarial tests |
 | coverage | statement **and** branch coverage checked separately, minimum 99 % |
@@ -222,6 +264,7 @@ full Linux pipeline + native builds → public GitHub release with all three pla
 - Desktop search tools may not index the text of password-protected copies.
 - Pages that mix digital text with scanned regions keep their text unchanged in the default
   "keep existing text" mode.
-- English and German language data are bundled; handwriting and very poor scans are not
-  guaranteed to be recognised.
+- English and German language data are bundled, others must be installed. Korean and
+  Hindi give poor results ([figures](docs/benchmarks.md#other-scripts-adr-0018)). Handwriting
+  and very poor scans are not guaranteed to be recognised.
 - Dropping onto the raw executable depends on the file manager — install the launcher.

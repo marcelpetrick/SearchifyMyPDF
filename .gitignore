@@ -21,3 +21,4 @@ mutants/
 # Runtime files created beside the application during development
 searchify-pdf.settings.json
 searchify-pdf.statistics.json
+searchify-pdf.languages/

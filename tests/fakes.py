@@ -46,7 +46,7 @@ class FakeEngine:
         self._lock = threading.Lock()
 
     def capabilities(self) -> EngineCapabilities:
-        return EngineCapabilities("Fake", "1", ("deu", "eng"), True, False)
+        return EngineCapabilities("Fake", "1", ("deu", "eng"), ("deu", "eng"), True, False)
 
     def readiness_problem(self, languages: tuple[str, ...]) -> tuple[Reason, str] | None:
         return self.ready

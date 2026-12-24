@@ -29,6 +29,7 @@ from searchify_pdf import APP_ID, __version__
 from searchify_pdf.application.discovery import discover
 from searchify_pdf.application.workflow import BatchRunner, Choice, Decision, PasswordAnswer
 from searchify_pdf.domain.jobs import BatchSummary, JobEvent, JobState, Outcome, Reason
+from searchify_pdf.domain.languages import Catalog, PackError
 from searchify_pdf.domain.settings import (
     MAX_FIXED_WORKERS,
     ExistingOutputPolicy,
@@ -46,7 +47,7 @@ from searchify_pdf.engines.pdf_inspect import (
     has_marker,
     inspect_pdf,
 )
-from searchify_pdf.i18n import quality_text, tr
+from searchify_pdf.i18n import language_name, pack_error_text, quality_text, reason_text, tr
 from searchify_pdf.platform.app_location import HOME_OVERRIDE
 from searchify_pdf.platform.components import load_inventory
 from searchify_pdf.platform.console import is_terminal
@@ -55,7 +56,9 @@ from searchify_pdf.platform.desktop import (
     install_desktop_entry,
     launch_command,
 )
+from searchify_pdf.platform.pack_download import download
 from searchify_pdf.platform.updates import UpdateCheck, UpdateStatus, check_for_update
+from searchify_pdf.storage.language_packs import LanguagePackStore
 from searchify_pdf.storage.settings_location import (
     Location,
     SettingsHome,
@@ -158,6 +161,24 @@ def build_parser() -> argparse.ArgumentParser:
         "install it (packaged executables only)",
     )
     parser.add_argument(CONFIRM_FLAG, action="store_true", help=argparse.SUPPRESS)
+    packs = parser.add_argument_group("language packs")
+    packs.add_argument(
+        "--list-languages", action="store_true", help="list built-in and installable OCR languages"
+    )
+    packs.add_argument(
+        "--install-language",
+        metavar="CODES",
+        help="download OCR languages from GitHub, verify and install them, e.g. fra+spa",
+    )
+    packs.add_argument(
+        "--install-language-file",
+        metavar="FILE",
+        type=Path,
+        help="install an OCR language from a local tessdata_fast 4.1.0 file (offline)",
+    )
+    packs.add_argument(
+        "--remove-language", metavar="CODES", help="remove installed OCR languages, e.g. fra+spa"
+    )
     parser.add_argument("--gui-smoke-test", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument(
         "--install-desktop-entry",
@@ -414,7 +435,7 @@ def run_headless(
         if event.state is JobState.FINISHED and event.result is not None:
             result = event.result
             label = tr(f"outcome.{result.outcome.value}", language)
-            reason = tr(f"reason.{result.reason.value}", language)
+            reason = reason_text(result.reason, result.detail, language)
             target = result.destination or result.source
             stdout.write(f"[{label}] {target} — {reason}\n")
             for note in result.notes:
@@ -471,8 +492,79 @@ def store_in_profile(settings: Settings, home: SettingsHome, stdout: TextIO) -> 
         sys.stderr.write(tr("settings.save_failed", language, code=code) + "\n")
         return EXIT_FAILED
     stdout.write(tr("settings.profile.stored", language, folder=home.profile_dir) + "\n")
+    try:
+        LanguagePackStore(home.profile_dir).adopt(LanguagePackStore(home.directory))
+    except PackError as exc:
+        text = tr("pack.move_failed", language, error=pack_error_text(exc, language))
+        sys.stderr.write(text + "\n")
+        return EXIT_FAILED
     if (home.app_dir / SETTINGS_FILE_NAME).exists():
         stdout.write(tr("settings.profile.shadowed", language, folder=home.app_dir) + "\n")
+    return EXIT_OK
+
+
+PackDownloader = Callable[[Catalog, str, threading.Event], bytes]
+
+
+def _codes(text: str) -> list[str]:
+    return [code for code in dict.fromkeys(text.split("+")) if code]
+
+
+def list_languages(
+    store: LanguagePackStore, engine: OcrEngine, language: UiLanguage, stdout: TextIO
+) -> int:
+    """``--list-languages``: code, name, download size and state of every language."""
+    installed = store.installed()
+    builtin = engine.capabilities().builtin_languages
+    for code in sorted({*store.catalog.packs, *builtin}):
+        pack = store.catalog.packs.get(code)
+        size = tr("pack.size", language, megabytes=pack.size / 1e6) if pack else ""
+        state = "installed" if code in installed else "available"
+        if code in builtin:
+            state = "builtin"
+        name = language_name(code, language)
+        status = tr(f"pack.status.{state}", language)
+        stdout.write(f"{code:<8} {name:<28} {size:>8}  {status}\n")
+    if not store.catalog.packs:
+        stdout.write(tr("pack.no_catalog", language) + "\n")
+    return EXIT_OK
+
+
+def manage_languages(
+    args: argparse.Namespace,
+    store: LanguagePackStore,
+    builtin: Sequence[str],
+    language: UiLanguage,
+    stdout: TextIO,
+    downloader: PackDownloader,
+) -> int:
+    """``--install-language``, ``--install-language-file`` and ``--remove-language``."""
+    cancel = threading.Event()
+
+    def report(key: str, code: str) -> None:
+        stdout.write(tr(key, language, name=language_name(code, language)) + "\n")
+        stdout.flush()
+
+    try:
+        wanted, unwanted = _codes(args.install_language or ""), _codes(args.remove_language or "")
+        for code in (*wanted, *unwanted):
+            store.catalog.pack(code)  # reject a typo before anything is changed
+        for code in wanted:
+            if code in builtin:
+                raise PackError("built_in", code)
+        for code in unwanted:
+            store.remove(code)
+            report("pack.removed", code)
+        if args.install_language_file is not None:
+            report("pack.installed", store.install_file(args.install_language_file, builtin))
+        with cancel_on_signals(cancel, stdout):
+            for code in wanted:
+                report("pack.downloading", code)
+                store.install(code, downloader(store.catalog, code, cancel))
+                report("pack.installed", code)
+    except PackError as exc:
+        sys.stderr.write(pack_error_text(exc, language) + "\n")
+        return EXIT_USAGE if exc.code == "unknown_language" else EXIT_FAILED
     return EXIT_OK
 
 
@@ -537,7 +629,7 @@ def self_update(
 def _default_engine() -> OcrEngine:
     from searchify_pdf.engines.ocrmypdf_engine import OcrmypdfEngine
 
-    return OcrmypdfEngine()
+    return OcrmypdfEngine(packs=LanguagePackStore(current_settings_home().directory))
 
 
 def main(
@@ -549,6 +641,7 @@ def main(
     gui_launcher: Callable[[Settings, list[Path], Path], int] | None = None,
     update_checker: Callable[[], UpdateCheck] = check_for_update,
     updater_factory: Callable[[], SelfUpdater] = SelfUpdater,
+    pack_downloader: PackDownloader = download,
 ) -> int:
     stdin = stdin or sys.stdin
     stdout = stdout or sys.stdout
@@ -598,6 +691,13 @@ def main(
     if args.confirm_update:
         confirm_current_start()
         return EXIT_OK
+    if args.list_languages:
+        store = LanguagePackStore(app_dir)
+        return list_languages(store, engine_factory(), settings.ui_language, stdout)
+    if (args.install_language, args.install_language_file, args.remove_language) != (None,) * 3:
+        store = LanguagePackStore(app_dir)
+        builtin = engine_factory().capabilities().builtin_languages
+        return manage_languages(args, store, builtin, settings.ui_language, stdout, pack_downloader)
     if args.gui_smoke_test:
         from searchify_pdf.ui.app import smoke_test
 

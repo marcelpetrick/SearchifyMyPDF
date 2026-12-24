@@ -59,6 +59,7 @@ def parse_version(text: str) -> tuple[int, int, int] | None:
 
 
 def tls_context() -> ssl.SSLContext:
+    """Verifies servers against the operating system's certificate store."""
     import truststore
 
     return truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)

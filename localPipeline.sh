@@ -16,18 +16,19 @@
 # Stages (each prints PASS/FAIL; the script exits non-zero if any stage fails):
 #   1. sync        uv sync --locked (exact dependency lock)
 #   2. tessdata    fetch pinned eng/deu/osd language data (scripts/fetch_tessdata.sh)
-#   3. format      black --check
-#   4. lint        ruff check
-#   5. types       mypy --strict
-#   6. headers     SPDX/copyright header check (scripts/check_headers.py)
-#   7. tests       pytest unit + integration (real OCR) + UI (offscreen) with coverage
-#   8. coverage    statement AND branch coverage >= 99% (scripts/check_coverage.py)
-#   9. wheel       build sdist + wheel
-#  10. binary      PyInstaller one-file Linux executable (scripts/build_linux_binary.sh)
-#  11. size        executable within its size budget (scripts/check_binary_size.py)
-#  12. e2e         run the packaged binary in clean containers (scripts/e2e_packaged.sh)
-#  13. docker      build the CLI image and run its E2E tests (scripts/docker_smoke.sh)
-#  14. mutation    mutmut baseline (only with --mutation)
+#   3. languages   fetch the packs of the OCR quality tests (scripts/fetch_test_languages.py)
+#   4. format      black --check
+#   5. lint        ruff check
+#   6. types       mypy --strict
+#   7. headers     SPDX/copyright header check (scripts/check_headers.py)
+#   8. tests       pytest unit + integration (real OCR) + UI (offscreen) with coverage
+#   9. coverage    statement AND branch coverage >= 99% (scripts/check_coverage.py)
+#  10. wheel       build sdist + wheel
+#  11. binary      PyInstaller one-file Linux executable (scripts/build_linux_binary.sh)
+#  12. size        executable within its size budget (scripts/check_binary_size.py)
+#  13. e2e         run the packaged binary in clean containers (scripts/e2e_packaged.sh)
+#  14. docker      build the CLI image and run its E2E tests (scripts/docker_smoke.sh)
+#  15. mutation    mutmut baseline (only with --mutation)
 #
 # Reports land in reports/ (coverage HTML/JSON, junit XML, logs).
 set -uo pipefail
@@ -40,7 +41,7 @@ PACKAGE=true
 DOCKER=true
 MUTATION=false
 
-usage() { sed -n '5,30p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '5,31p' "$0" | sed 's/^# \{0,1\}//'; }
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -79,6 +80,11 @@ RUN="uv run --locked --no-sync"
 
 stage sync uv sync --locked
 stage tessdata scripts/fetch_tessdata.sh "${TESSDATA_PREFIX}"
+if ${FAST}; then
+    skip "languages"
+else
+    stage languages ${RUN} python scripts/fetch_test_languages.py
+fi
 stage format ${RUN} black --check src tests scripts
 stage lint ${RUN} ruff check src tests scripts
 stage types ${RUN} mypy

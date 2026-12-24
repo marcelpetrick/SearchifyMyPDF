@@ -15,6 +15,7 @@ import pytest
 from searchify_pdf.domain.jobs import Reason
 from searchify_pdf.engines import ocrmypdf_engine, worker
 from searchify_pdf.engines.base import EngineRequest, OcrMode
+from searchify_pdf.engines.language_data import BaseData
 from searchify_pdf.engines.ocrmypdf_engine import (
     OcrmypdfEngine,
     kill_process_tree,
@@ -223,7 +224,7 @@ def test_readiness_and_capabilities() -> None:
     assert "OCRmyPDF" in caps.name and caps.supports_redo and not caps.redo_supports_deskew
     assert {"eng", "deu"} <= set(caps.available_languages)
     assert engine.readiness_problem(("eng", "deu")) is None
-    assert engine.readiness_problem(("eng", "xyz")) == (Reason.ENGINE_MISSING, "xyz")
+    assert engine.readiness_problem(("eng", "xyz")) == (Reason.LANGUAGE_MISSING, "xyz")
     missing = OcrmypdfEngine(tesseract="definitely-not-tesseract")
     assert missing.readiness_problem(("eng",)) == (Reason.ENGINE_MISSING, "tesseract")
     assert "missing" in missing.capabilities().name
@@ -243,7 +244,8 @@ def test_tesseract_empty_version(monkeypatch: pytest.MonkeyPatch) -> None:
         "run",
         lambda *a, **k: subprocess.CompletedProcess(a, 0, stdout="", stderr=""),
     )
-    assert OcrmypdfEngine()._tesseract_info == ("unknown", ())
+    monkeypatch.delenv("TESSDATA_PREFIX", raising=False)
+    assert OcrmypdfEngine()._tesseract_info == ("unknown", BaseData(None, ()))
 
 
 def test_english_is_recognised_last(tmp_path: Path) -> None:

@@ -35,17 +35,11 @@ from searchify_pdf.updater.service import confirm_current_start
 OPEN_EVENT_GRACE_MS = 500
 
 
-def _default_engine() -> OcrEngine:
-    from searchify_pdf.engines.ocrmypdf_engine import OcrmypdfEngine
-
-    return OcrmypdfEngine()
-
-
 def create_window(
     settings: Settings,
     paths: list[Path],
     app_dir: Path,
-    engine_factory: Callable[[], OcrEngine] = _default_engine,
+    engine_factory: Callable[[], OcrEngine] | None = None,
     home: SettingsHome | None = None,
 ) -> tuple[QApplication, MainWindow]:
     existing = QApplication.instance()
@@ -137,7 +131,7 @@ def smoke_test(
     app_dir: Path,
     *,
     timeout_seconds: float = 600.0,
-    engine_factory: Callable[[], OcrEngine] = _default_engine,
+    engine_factory: Callable[[], OcrEngine] | None = None,
 ) -> int:
     """Open the real window (e.g. offscreen), run a drop launch for ``paths`` and exit.
 

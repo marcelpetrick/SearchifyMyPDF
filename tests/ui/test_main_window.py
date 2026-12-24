@@ -560,7 +560,7 @@ def test_create_window_drop_launch_uses_saved_settings(qtbot: QtBot, tmp_path: P
     )
     qtbot.addWidget(window2)
     assert window2.run_overrides is not None and window2.run_settings().output_suffix == "_cli"
-    assert app_module._default_engine().name == "ocrmypdf"
+    assert window2._default_engine().name == "ocrmypdf"
 
 
 class _FakeApp:

@@ -76,7 +76,9 @@ jobs:
       - name: OCR integration tests on this OS (real Tesseract)
         env:
           TESSDATA_PREFIX: ${{ github.workspace }}/.cache/tessdata
-        run: uv run pytest -m "ocr and not e2e" -q -p no:cacheprovider tests/integration tests/unit tests/ui
+        run: |
+          uv run python scripts/fetch_test_languages.py  # pinned packs; missing ones fail in CI
+          uv run pytest -m "ocr and not e2e" -q -p no:cacheprovider tests/integration tests/unit tests/ui
       - name: Import the macOS signing identity (only when the secrets exist)
         if: runner.os == 'macOS'
         env:

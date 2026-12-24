@@ -9,6 +9,7 @@ Read [`AGENTS.md`](AGENTS.md) (rules), [`PLAN.md`](PLAN.md) (status) and
 # Linux with uv (https://docs.astral.sh/uv/) and Tesseract (e.g. apt install tesseract-ocr)
 uv sync --locked                 # exact, hash-locked dependencies incl. dev tools
 scripts/fetch_tessdata.sh        # pinned eng/deu/osd language data → .cache/tessdata
+uv run python scripts/fetch_test_languages.py   # packs for the OCR tests in other scripts
 uv run searchify-pdf             # start the app from source
 ```
 

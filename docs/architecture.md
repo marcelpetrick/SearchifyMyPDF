@@ -16,19 +16,20 @@ C4Context
     System_Ext(fs, "Local / removable / network file systems", "Originals (read-only) and adjacent copies")
     System_Ext(desktop, "Linux desktop", "File manager, app menu launcher, drag & drop, xdg-open")
     System_Ext(search, "Desktop search / indexers", "Windows Search, GNOME Tracker, Baloo… index the embedded text")
-    System_Ext(github, "GitHub Releases API", "Latest published release (only on 'Check for updates')")
+    System_Ext(github, "GitHub", "Latest release (only on 'Check for updates') and language packs (only on 'Install')")
     Rel(user, app, "Drops files/folders, changes settings")
     Rel(admin, app, "searchify-pdf --cli / docker run")
     Rel(desktop, app, "Launches with dropped paths (%F)")
     Rel(app, fs, "Reads originals, publishes validated copies")
     Rel(search, fs, "Indexes searchable copies")
-    Rel(app, github, "One HTTPS GET, on request only")
+    Rel(app, github, "HTTPS GET, on request only")
 ```
 
 Documents never leave the computer: no account, no telemetry, no upload. The only network
-access is the user-triggered update check (ADR 0014) and, once a signing key is built in and
-the user confirms, the download of that update (ADR 0019). Both send nothing but a generic
-client name. Optional statistics are stored beside the application.
+requests are the update check (ADR 0014), the download of a language pack (ADR 0018) and,
+once a signing key is built in and the user confirms, the download of an update (ADR 0019).
+All are triggered by the user and send nothing but a generic client name. Optional
+statistics are stored beside the application.
 
 ## C2 — Containers (deployable units)
 
@@ -43,6 +44,7 @@ C4Container
         Container(tess, "Tesseract", "Bundled native binary", "Text recognition per page")
         ContainerDb(settings, "searchify-pdf.settings.json", "Versioned JSON beside the app", "Portable settings")
         ContainerDb(stats, "searchify-pdf.statistics.json", "Versioned JSON beside the app", "Opt-in local statistics")
+        ContainerDb(packs, "searchify-pdf.languages/", "Tesseract models beside the settings", "Installed OCR languages, checked by SHA-256 (ADR 0018)")
         Container(docker, "Docker image", "python:3.12-slim + Debian Tesseract", "Headless CLI, ghcr.io/marcelpetrick/searchifymypdf")
     }
     Rel(user, exe, "Uses")
@@ -51,6 +53,7 @@ C4Container
     Rel(worker, tess, "Runs per page")
     Rel(exe, settings, "Reads / atomically writes")
     Rel(exe, stats, "Appends batches (when enabled)")
+    Rel(exe, packs, "Installs on request, copies the needed models per run")
 ```
 
 ## C3 — Components (inside the application)
@@ -118,7 +121,7 @@ flowchart TD
     A([Paths from drop, Open-with, CLI or window]) --> B[Load saved settings → immutable snapshot]
     B --> C[Discover: recursive, no symlink traversal, exclude generated copies,<br/>dedupe, detect destination collisions]
     C --> D{Engine ready?<br/>tesseract + languages}
-    D -- no --> X[All jobs FAILED: engine_missing]
+    D -- no --> X[All jobs FAILED: engine_missing or language_missing]
     D -- yes --> E[For each candidate, sequentially]
     E --> F{Destination alias / symlink?}
     F -- yes --> FA[FAILED]
@@ -194,7 +197,7 @@ flowchart LR
     dev([Developer / agent]) -->|scripts/commit.sh| LP
     subgraph LP["./localPipeline.sh (local and in CI)"]
         direction TB
-        s1[uv sync --locked] --> s2[tessdata pinned by SHA-256]
+        s1[uv sync --locked] --> s2[tessdata and test language packs pinned by SHA-256]
         s2 --> s3[Black] --> s4[Ruff] --> s5[mypy --strict] --> s6[SPDX headers]
         s6 --> s7[pytest: unit · integration real OCR · UI offscreen]
         s7 --> s8[coverage: statement ≥99% AND branch ≥99%]

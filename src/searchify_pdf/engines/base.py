@@ -49,9 +49,20 @@ class EngineResult:
 class EngineCapabilities:
     name: str
     version: str
-    available_languages: tuple[str, ...]
+    available_languages: tuple[str, ...]  # built in or installed as a pack
+    builtin_languages: tuple[str, ...]  # usable without any pack
     supports_redo: bool
     redo_supports_deskew: bool
+
+
+class LanguagePacks(Protocol):
+    """Installed language packs, as far as an engine needs them (ADR 0018)."""
+
+    def installed(self) -> tuple[str, ...]: ...
+
+    def read(self, code: str) -> bytes:
+        """Verified model data; raises :class:`~searchify_pdf.domain.languages.PackError`."""
+        ...
 
 
 class OcrEngine(Protocol):

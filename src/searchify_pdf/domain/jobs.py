@@ -55,6 +55,8 @@ class Reason(enum.StrEnum):
     LOCKED = "locked"
     ENGINE_FAILED = "engine_failed"
     ENGINE_MISSING = "engine_missing"
+    LANGUAGE_MISSING = "language_missing"  # detail: the language codes, e.g. "fra+spa"
+    LANGUAGE_DAMAGED = "language_damaged"  # an installed pack fails its checksum
     TIMEOUT = "timeout"
     REDO_UNSUPPORTED = "redo_unsupported"
     VALIDATION_FAILED = "validation_failed"

@@ -154,5 +154,5 @@ do_not_mutate = [
     "src/searchify_pdf/storage/atomic.py",
 ]
 pytest_add_cli_args_test_selection = ["tests/unit/"]
-also_copy = ["tests/"]
+also_copy = ["tests/", "scripts/"]  # unit tests load the language pack scripts
 pytest_add_cli_args = ["-q", "-x", "-p", "no:cacheprovider"]

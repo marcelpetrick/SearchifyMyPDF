@@ -12,6 +12,9 @@ repository root themselves.
 | `check_coverage.py` | Enforce statement **and** branch coverage thresholds separately from `coverage.json`. |
 | `check_headers.py` | Verify SPDX GPL-3.0-or-later + copyright headers on all first-party `.py`/`.sh` files. |
 | `fetch_tessdata.sh` | Download pinned, checksum-verified Tesseract eng/deu/osd data plus the configs OCRmyPDF needs. |
+| `generate_language_catalog.py` | Download the pinned tessdata_fast packs, compute size and SHA-256 and write the catalogue of installable OCR languages (ADR 0018). `--check` only compares; `--from DIR` reads already downloaded files (offline). |
+| `fetch_test_languages.py` | Download the language packs that the OCR quality tests need into `.cache/language-packs` (pinned by the catalogue, cached). Pipeline stage `languages`. |
+| `render_language_samples.py` | Render the ground-truth pages in `tests/fixtures/languages` again (needs the Noto and DejaVu fonts and Pillow with Raqm). |
 | `install_ci_dependencies.sh` | Install Tesseract and Qt runtime libraries on a Debian/Ubuntu CI runner. |
 | `build_linux_binary.sh` | Build the self-contained one-file Linux x86-64 executable (PyInstaller in an Ubuntu 22.04 container) plus checksum and component inventory into `dist/binary/`. |
 | `e2e_packaged.sh` | Run `tests/e2e` against the built executable inside clean, offline Ubuntu 22.04 containers (no Python, no Tesseract). The self-update test also builds an older test version with `build_linux_binary.sh`. |

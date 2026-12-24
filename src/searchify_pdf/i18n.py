@@ -9,6 +9,8 @@ errors, progress and summaries. Unknown keys fall back to English, then to the k
 
 from __future__ import annotations
 
+from searchify_pdf.domain.jobs import Reason
+from searchify_pdf.domain.languages import PackError
 from searchify_pdf.domain.settings import UiLanguage
 from searchify_pdf.domain.text_quality import TextQuality
 
@@ -93,6 +95,14 @@ MESSAGES: dict[str, dict[UiLanguage, str]] = {
     "reason.engine_missing": {
         EN: "Text recognition engine or language data is missing",
         DE: "Texterkennung oder Sprachdaten fehlen",
+    },
+    "reason.language_missing": {
+        EN: "A selected document language is not installed; install or deselect it in Settings",
+        DE: "Eine ausgewählte Dokumentsprache ist nicht installiert; in den Einstellungen installieren oder abwählen",
+    },
+    "reason.language_damaged": {
+        EN: "An installed document language is damaged; remove it and install it again",
+        DE: "Eine installierte Dokumentsprache ist beschädigt; bitte entfernen und neu installieren",
     },
     "reason.timeout": {
         EN: "Took too long and was stopped",
@@ -269,6 +279,38 @@ MESSAGES: dict[str, dict[UiLanguage, str]] = {
     },
     "lang.eng": {EN: "English", DE: "Englisch"},
     "lang.deu": {EN: "German", DE: "Deutsch"},
+    "lang.fra": {EN: "French", DE: "Französisch"},
+    "lang.ita": {EN: "Italian", DE: "Italienisch"},
+    "lang.spa": {EN: "Spanish", DE: "Spanisch"},
+    "lang.por": {EN: "Portuguese", DE: "Portugiesisch"},
+    "lang.nld": {EN: "Dutch", DE: "Niederländisch"},
+    "lang.pol": {EN: "Polish", DE: "Polnisch"},
+    "lang.ces": {EN: "Czech", DE: "Tschechisch"},
+    "lang.slk": {EN: "Slovak", DE: "Slowakisch"},
+    "lang.hun": {EN: "Hungarian", DE: "Ungarisch"},
+    "lang.ron": {EN: "Romanian", DE: "Rumänisch"},
+    "lang.swe": {EN: "Swedish", DE: "Schwedisch"},
+    "lang.dan": {EN: "Danish", DE: "Dänisch"},
+    "lang.nor": {EN: "Norwegian", DE: "Norwegisch"},
+    "lang.fin": {EN: "Finnish", DE: "Finnisch"},
+    "lang.hrv": {EN: "Croatian", DE: "Kroatisch"},
+    "lang.slv": {EN: "Slovenian", DE: "Slowenisch"},
+    "lang.est": {EN: "Estonian", DE: "Estnisch"},
+    "lang.lav": {EN: "Latvian", DE: "Lettisch"},
+    "lang.lit": {EN: "Lithuanian", DE: "Litauisch"},
+    "lang.tur": {EN: "Turkish", DE: "Türkisch"},
+    "lang.rus": {EN: "Russian", DE: "Russisch"},
+    "lang.ukr": {EN: "Ukrainian", DE: "Ukrainisch"},
+    "lang.bul": {EN: "Bulgarian", DE: "Bulgarisch"},
+    "lang.srp": {EN: "Serbian (Cyrillic)", DE: "Serbisch (kyrillisch)"},
+    "lang.ell": {EN: "Greek", DE: "Griechisch"},
+    "lang.ara": {EN: "Arabic", DE: "Arabisch"},
+    "lang.heb": {EN: "Hebrew", DE: "Hebräisch"},
+    "lang.hin": {EN: "Hindi", DE: "Hindi"},
+    "lang.chi_sim": {EN: "Chinese (simplified)", DE: "Chinesisch (vereinfacht)"},
+    "lang.chi_tra": {EN: "Chinese (traditional)", DE: "Chinesisch (traditionell)"},
+    "lang.jpn": {EN: "Japanese", DE: "Japanisch"},
+    "lang.kor": {EN: "Korean", DE: "Koreanisch"},
     "settings.deskew": {EN: "Straighten tilted pages", DE: "Schiefe Seiten begradigen"},
     "settings.rotate": {EN: "Fix upside-down or sideways pages", DE: "Gedrehte Seiten aufrichten"},
     "settings.existing_text": {
@@ -379,6 +421,89 @@ MESSAGES: dict[str, dict[UiLanguage, str]] = {
     },
     "settings.reload": {EN: "Reload", DE: "Neu laden"},
     "settings.overwrite": {EN: "Overwrite", DE: "Überschreiben"},
+    # --- language packs (ADR 0018) --------------------------------------------------------
+    "lang.not_installed": {EN: "{name} (not installed)", DE: "{name} (nicht installiert)"},
+    "button.manage_languages": {EN: "More languages…", DE: "Weitere Sprachen…"},
+    "pack.title": {EN: "Document languages", DE: "Dokumentsprachen"},
+    "pack.hint": {
+        EN: "Languages are downloaded from github.com only when you press Install. Without internet access, download a tessdata_fast 4.1.0 file elsewhere and install it from the file. Folder: {folder}",
+        DE: "Sprachen werden nur dann von github.com geladen, wenn Sie auf Installieren drücken. Ohne Internetzugang laden Sie eine Datei aus tessdata_fast 4.1.0 anderswo herunter und installieren sie aus der Datei. Ordner: {folder}",
+    },
+    "pack.no_catalog": {
+        EN: "This build has no list of additional languages.",
+        DE: "Dieser Build enthält keine Liste zusätzlicher Sprachen.",
+    },
+    "pack.column.language": {EN: "Language", DE: "Sprache"},
+    "pack.column.code": {EN: "Code", DE: "Kürzel"},
+    "pack.column.size": {EN: "Size", DE: "Größe"},
+    "pack.column.status": {EN: "Status", DE: "Status"},
+    "pack.size": {EN: "{megabytes:.1f} MB", DE: "{megabytes:.1f} MB"},
+    "pack.status.builtin": {EN: "built in", DE: "enthalten"},
+    "pack.status.installed": {EN: "installed", DE: "installiert"},
+    "pack.status.available": {EN: "not installed", DE: "nicht installiert"},
+    "pack.button.install": {EN: "Install", DE: "Installieren"},
+    "pack.button.file": {EN: "Install from file…", DE: "Aus Datei installieren…"},
+    "pack.button.remove": {EN: "Remove", DE: "Entfernen"},
+    "pack.button.close": {EN: "Close", DE: "Schließen"},
+    "pack.pick_file": {EN: "Choose a language file", DE: "Sprachdatei auswählen"},
+    "pack.downloading": {EN: "Downloading {name}…", DE: "{name} wird geladen…"},
+    "pack.installed": {
+        EN: "{name} is installed. Select it in the settings or with --languages to use it.",
+        DE: "{name} ist installiert. Zum Verwenden in den Einstellungen oder mit --languages auswählen.",
+    },
+    "pack.removed": {EN: "{name} was removed.", DE: "{name} wurde entfernt."},
+    "pack.move_failed": {
+        EN: "The installed languages could not be moved along: {error}",
+        DE: "Die installierten Sprachen konnten nicht mitgenommen werden: {error}",
+    },
+    "pack.error.unknown_language": {
+        EN: "“{detail}” is not in the list of installable languages.",
+        DE: "„{detail}“ ist nicht in der Liste der installierbaren Sprachen.",
+    },
+    "pack.error.built_in": {
+        EN: "“{detail}” is built in and needs no language pack.",
+        DE: "„{detail}“ ist bereits enthalten und braucht kein Sprachpaket.",
+    },
+    "pack.error.unknown_file": {
+        EN: "“{detail}” was rejected: it is not one of the listed tessdata_fast 4.1.0 language files, or it is damaged.",
+        DE: "„{detail}“ wurde abgelehnt: Es ist keine der aufgeführten Sprachdateien aus tessdata_fast 4.1.0, oder sie ist beschädigt.",
+    },
+    "pack.error.checksum_mismatch": {
+        EN: "The data for “{detail}” does not match its checksum and was not used.",
+        DE: "Die Daten für „{detail}“ stimmen nicht mit der Prüfsumme überein und wurden nicht verwendet.",
+    },
+    "pack.error.not_installed": {
+        EN: "“{detail}” is not installed.",
+        DE: "„{detail}“ ist nicht installiert.",
+    },
+    "pack.error.download_failed": {
+        EN: "The download failed: {detail}",
+        DE: "Das Herunterladen ist fehlgeschlagen: {detail}",
+    },
+    "pack.error.cancelled": {
+        EN: "Cancelled; nothing was changed.",
+        DE: "Abgebrochen; nichts wurde geändert.",
+    },
+    "pack.error.unreadable": {
+        EN: "The file cannot be read: {detail}",
+        DE: "Die Datei kann nicht gelesen werden: {detail}",
+    },
+    "pack.error.read_only": {
+        EN: "Languages cannot be stored here ({detail}). Move Searchify PDF to a folder you can write to, or store the settings in your user profile; languages are kept beside the settings.",
+        DE: "Sprachen können hier nicht gespeichert werden ({detail}). Verschieben Sie Searchify PDF in einen beschreibbaren Ordner, oder speichern Sie die Einstellungen in Ihrem Benutzerprofil; Sprachen liegen neben den Einstellungen.",
+    },
+    "pack.error.permission_denied": {
+        EN: "Languages cannot be stored here ({detail}). Move Searchify PDF to a folder you can write to, or store the settings in your user profile; languages are kept beside the settings.",
+        DE: "Sprachen können hier nicht gespeichert werden ({detail}). Verschieben Sie Searchify PDF in einen beschreibbaren Ordner, oder speichern Sie die Einstellungen in Ihrem Benutzerprofil; Sprachen liegen neben den Einstellungen.",
+    },
+    "pack.error.disk_full": {
+        EN: "The disk is full ({detail}).",
+        DE: "Der Datenträger ist voll ({detail}).",
+    },
+    "pack.error.write_failed": {
+        EN: "The language folder cannot be changed ({detail}).",
+        DE: "Der Sprachordner kann nicht geändert werden ({detail}).",
+    },
     # --- statistics ---------------------------------------------------------------------
     "stats.disabled": {
         EN: "Statistics are off. Turn them on in Settings to keep local counts and timings.",
@@ -557,6 +682,27 @@ def tr(key: str, language: UiLanguage = EN, /, **values: object) -> str:
     entry = MESSAGES.get(key)
     text = key if entry is None else entry.get(language) or entry[EN]
     return text.format(**values) if values else text
+
+
+def language_name(code: str, language: UiLanguage = EN) -> str:
+    """The name of an OCR language; the code itself for one without a translation."""
+    key = f"lang.{code}"
+    return tr(key, language) if key in MESSAGES else code
+
+
+def reason_text(reason: Reason, detail: str, language: UiLanguage = EN) -> str:
+    """The message for a result; language problems also name the languages."""
+    text = tr(f"reason.{reason.value}", language)
+    if detail and reason in {Reason.LANGUAGE_MISSING, Reason.LANGUAGE_DAMAGED}:
+        names = ", ".join(language_name(code, language) for code in detail.split("+"))
+        return f"{text}: {names}"
+    return text
+
+
+def pack_error_text(error: PackError, language: UiLanguage = EN) -> str:
+    """The message for a failed language pack action."""
+    name = language_name(error.detail, language)
+    return tr(f"pack.error.{error.code}", language, detail=name)
 
 
 def quality_text(quality: TextQuality, language: UiLanguage = EN) -> str:

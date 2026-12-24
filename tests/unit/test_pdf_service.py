@@ -146,6 +146,8 @@ def test_a_hanging_service_is_killed_and_replaced(tmp_path: Path) -> None:
         with pytest.raises(ServiceError) as info:
             service.call("count_pages", {}, [b"%PDF"])
         assert info.value.reason is Reason.TIMEOUT
+        # the short limit only has to catch the hang; a new process may start slowly
+        service.timeout_seconds = pdf_service.DEFAULT_TIMEOUT_SECONDS
         hang.script.write_text(hang.script.read_text().replace("time.sleep(60)", ""))
         good = 'answer({"ok": True, "result": {"value": 7}})'
         hang.script.write_text(hang.script.read_text() + good)

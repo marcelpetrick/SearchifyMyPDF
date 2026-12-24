@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
     QFileDialog,
     QFormLayout,
     QFrame,
+    QGridLayout,
     QGroupBox,
     QHBoxLayout,
     QHeaderView,
@@ -47,6 +48,7 @@ from searchify_pdf import APP_NAME, __version__
 from searchify_pdf.application.scheduler import auto_documents, system_resources
 from searchify_pdf.application.workflow import Choice, Decision, PasswordAnswer
 from searchify_pdf.domain.jobs import BatchSummary, JobEvent, JobState, Outcome
+from searchify_pdf.domain.languages import BUNDLED, PackError
 from searchify_pdf.domain.settings import (
     MAX_FIXED_WORKERS,
     ExistingOutputPolicy,
@@ -59,7 +61,7 @@ from searchify_pdf.domain.settings import (
 )
 from searchify_pdf.domain.text_quality import TextQuality
 from searchify_pdf.engines.base import OcrEngine
-from searchify_pdf.i18n import quality_text, tr
+from searchify_pdf.i18n import language_name, pack_error_text, quality_text, reason_text, tr
 from searchify_pdf.platform.components import load_inventory
 from searchify_pdf.platform.desktop import (
     default_data_home,
@@ -69,6 +71,7 @@ from searchify_pdf.platform.desktop import (
     open_url,
 )
 from searchify_pdf.platform.updates import UpdateCheck, UpdateStatus, check_for_update
+from searchify_pdf.storage.language_packs import LanguagePackStore
 from searchify_pdf.storage.settings_location import Location, SettingsHome, store_settings
 from searchify_pdf.storage.settings_repository import (
     LoadStatus,
@@ -77,10 +80,11 @@ from searchify_pdf.storage.settings_repository import (
 )
 from searchify_pdf.storage.statistics import StatisticsError, StatisticsRepository, describe
 from searchify_pdf.ui.batch_thread import BatchThread
+from searchify_pdf.ui.language_dialog import LanguageDialog
 from searchify_pdf.ui.self_update import UpdateInstaller
 from searchify_pdf.ui.theme import apply_theme
 
-KNOWN_LANGUAGES = ("eng", "deu")
+LANGUAGES_PER_ROW = 4
 OPEN_EVENTS_SETTLE_MS = 150
 COL_FILE, COL_FOLDER, COL_STATUS, COL_DETAILS = range(4)
 OUTCOME_MARK = {
@@ -151,17 +155,21 @@ class MainWindow(QMainWindow):
     def __init__(
         self,
         repository: SettingsRepository,
-        engine_factory: Callable[[], OcrEngine],
+        engine_factory: Callable[[], OcrEngine] | None = None,
         *,
         run_overrides: Settings | None = None,
         app_dir: Path | None = None,
         home: SettingsHome | None = None,
+        packs: LanguagePackStore | None = None,
     ) -> None:
         super().__init__()
         self.repository = repository
         self.home = home  # None: no switching between portable and profile settings
         self.app_dir = app_dir or repository.directory
-        self.engine_factory = engine_factory
+        self.engine_factory = engine_factory or self._default_engine
+        self.packs = packs or LanguagePackStore(self.app_dir)
+        self.engine_languages: tuple[str, ...] = ()  # see _refresh_engine_label
+        self.builtin_languages: tuple[str, ...] = ()
         self.stats_repo = StatisticsRepository(self.app_dir)
         loaded = repository.load()
         self.saved = loaded.settings
@@ -188,6 +196,7 @@ class MainWindow(QMainWindow):
         self.batch_done: Callable[[BatchSummary], None] | None = None  # background launch
         self.files_opened: Callable[[], None] | None = None  # an OS open event arrived
         self.url_opener: Callable[[str], None] = open_url
+        self.dialog_runner: Callable[[QDialog], object] = lambda dialog: dialog.exec()
         self.update_checker: Callable[[], UpdateCheck] = check_for_update
         self.update_bridge = _UpdateBridge(self)
         self.update_bridge.checked.connect(self._on_update_checked)
@@ -292,18 +301,19 @@ class MainWindow(QMainWindow):
 
         self.group_recognition = QGroupBox()
         form = QFormLayout(self.group_recognition)
-        lang_row = QHBoxLayout()
+        self.language_grid = QGridLayout()
         self.language_boxes: dict[str, QCheckBox] = {}
-        for code in KNOWN_LANGUAGES:
-            box = named(QCheckBox(), f"lang_{code}")
-            box.toggled.connect(self._form_changed)
-            self.language_boxes[code] = box
-            lang_row.addWidget(box)
-        lang_row.addStretch(1)
+        self._sync_language_boxes(self.saved.ocr_languages)
         self.languages_label = QLabel()
-        form.addRow(self.languages_label, lang_row)
+        form.addRow(self.languages_label, self.language_grid)
         self.languages_hint = named(QLabel(), "hint")
-        form.addRow("", self.languages_hint)
+        self.manage_languages_button = named(QPushButton(), "manageLanguages")
+        self.manage_languages_button.clicked.connect(self.manage_languages)
+        hint_row = QHBoxLayout()
+        hint_row.addWidget(self.languages_hint)
+        hint_row.addStretch(1)
+        hint_row.addWidget(self.manage_languages_button)
+        form.addRow("", hint_row)
         self.deskew_box = named(QCheckBox(), "deskew")
         self.rotate_box = named(QCheckBox(), "rotate")
         for box in (self.deskew_box, self.rotate_box):
@@ -505,8 +515,7 @@ class MainWindow(QMainWindow):
         self.group_appearance.setTitle(t("settings.group.appearance").replace("&", "&&"))
         self.languages_label.setText(t("settings.languages"))
         self.languages_hint.setText(t("settings.languages.hint"))
-        for code, box in self.language_boxes.items():
-            box.setText(t(f"lang.{code}"))
+        self.manage_languages_button.setText(t("button.manage_languages"))
         self.deskew_box.setText(t("settings.deskew"))
         self.rotate_box.setText(t("settings.rotate"))
         self.text_policy_label.setText(t("settings.existing_text"))
@@ -580,12 +589,66 @@ class MainWindow(QMainWindow):
         ):
             field.setMaximumWidth(420)
 
+    def _default_engine(self) -> OcrEngine:
+        """Reads the packs this window manages, also after the settings moved."""
+        from searchify_pdf.engines.ocrmypdf_engine import OcrmypdfEngine
+
+        return OcrmypdfEngine(packs=self.packs)
+
     def _refresh_engine_label(self) -> None:
         try:
-            name = self.engine_factory().capabilities().name
+            capabilities = self.engine_factory().capabilities()
         except Exception as exc:  # engine probing must never break the About page
             name = f"unavailable ({exc})"
+            self.engine_languages = self.builtin_languages = ()
+        else:
+            name = capabilities.name
+            self.engine_languages = capabilities.available_languages
+            self.builtin_languages = capabilities.builtin_languages
         self.engine_label.setText(self.t("about.engine", engine=name))
+        self._label_language_boxes()
+
+    # ------------------------------------------------------------------ languages (#3)
+    def _sync_language_boxes(self, selected: Iterable[str]) -> None:
+        """One box per bundled, installed or selected language; ``selected`` are ticked.
+
+        A selected language that is not installed (any more) keeps its box, so it stays
+        visible why documents fail and the user can deselect it.
+        """
+        ticked = list(selected)
+        extra = [code for code in (*self.packs.installed(), *ticked) if code not in BUNDLED]
+        for box in self.language_boxes.values():
+            self.language_grid.removeWidget(box)
+            box.hide()
+            box.deleteLater()
+        self.language_boxes = {}
+        for index, code in enumerate((*BUNDLED, *dict.fromkeys(extra))):
+            box = named(QCheckBox(), f"lang_{code}")
+            box.setChecked(code in ticked)
+            box.toggled.connect(self._form_changed)
+            self.language_boxes[code] = box
+            row, column = divmod(index, LANGUAGES_PER_ROW)
+            self.language_grid.addWidget(box, row, column)
+        self._label_language_boxes()
+
+    def _label_language_boxes(self) -> None:
+        usable = {*self.engine_languages, *self.packs.installed()}
+        for code, box in self.language_boxes.items():
+            name = language_name(code, self.lang)
+            missing = bool(self.engine_languages) and code not in usable
+            box.setText(self.t("lang.not_installed", name=name) if missing else name)
+
+    def _ticked_languages(self) -> tuple[str, ...]:
+        """Ticked codes: the saved ones in their saved order, then newly ticked ones."""
+        ticked = [code for code, box in self.language_boxes.items() if box.isChecked()]
+        kept = [code for code in self.saved.ocr_languages if code in ticked]
+        return tuple(dict.fromkeys([*kept, *ticked]))
+
+    def manage_languages(self) -> None:
+        """Open the language manager; afterwards offer what is installed now."""
+        self.dialog_runner(LanguageDialog(self.packs, self.builtin_languages, self.lang, self))
+        self._sync_language_boxes(self._ticked_languages())
+        self._form_changed()
 
     # ------------------------------------------------------------------ queue
     def add_paths(self, paths: Iterable[Path]) -> None:
@@ -688,7 +751,7 @@ class MainWindow(QMainWindow):
             result = event.result
             self.finished_count += 1
             status = f"{OUTCOME_MARK[result.outcome]} {self.t(f'outcome.{result.outcome.value}')}"
-            details = self.t(f"reason.{result.reason.value}")
+            details = reason_text(result.reason, result.detail, self.lang)
             notes = [self.t(f"reason.{note.value}") for note in result.notes]
             if notes:
                 details = " · ".join([details, *notes])
@@ -870,8 +933,7 @@ class MainWindow(QMainWindow):
     def _load_form(self, settings: Settings) -> None:
         self._updating_form = True
         try:
-            for code, box in self.language_boxes.items():
-                box.setChecked(code in settings.ocr_languages)
+            self._sync_language_boxes(settings.ocr_languages)
             self.deskew_box.setChecked(settings.deskew)
             self.rotate_box.setChecked(settings.rotate_pages)
             self.text_policy_buttons[settings.existing_text_policy].setChecked(True)
@@ -897,13 +959,11 @@ class MainWindow(QMainWindow):
 
     def form_settings(self) -> Settings:
         """Settings currently shown in the form; raises :class:`SettingsError` if invalid."""
-        languages = [code for code, box in self.language_boxes.items() if box.isChecked()]
-        extra = [lang for lang in self.saved.ocr_languages if lang not in KNOWN_LANGUAGES]
         text_policy = next(
             policy for policy, radio in self.text_policy_buttons.items() if radio.isChecked()
         )
         return self.saved.with_changes(
-            ocr_languages=tuple(languages + extra),
+            ocr_languages=self._ticked_languages(),
             deskew=self.deskew_box.isChecked(),
             rotate_pages=self.rotate_box.isChecked(),
             existing_text_policy=text_policy,
@@ -1009,8 +1069,14 @@ class MainWindow(QMainWindow):
         self.fingerprint = fingerprint
         self.app_dir = target
         self.stats_repo = StatisticsRepository(target)
+        previous, self.packs = self.packs, LanguagePackStore(target, self.packs.catalog)
+        status = self.t("settings.saved")
+        try:
+            self.packs.adopt(previous)
+        except PackError as exc:
+            status = self.t("pack.move_failed", error=pack_error_text(exc, self.lang))
         self._apply_saved(new)
-        self.settings_status.setText(self.t("settings.saved"))
+        self.settings_status.setText(status)
         return True
 
     def revert_settings(self) -> None:
@@ -1086,7 +1152,10 @@ class MainWindow(QMainWindow):
         lines.append(f"{t('stats.pages')}:")
         lines += [f"  {key}: {value}" for key, value in sorted(stats.pages.items())]
         lines.append(f"{t('stats.languages')}:")
-        lines += [f"  {t(f'lang.{k}')}: {v}" for k, v in sorted(stats.languages.items())]
+        lines += [
+            f"  {language_name(code, self.lang)}: {count}"
+            for code, count in sorted(stats.languages.items())
+        ]
         lines.append(t("stats.detected"))
         lines.append(f"{t('stats.timing')}:")
         doc = describe(stats.document_seconds)
