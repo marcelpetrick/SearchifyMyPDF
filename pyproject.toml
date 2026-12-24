@@ -22,15 +22,15 @@ classifiers = [
 ]
 dynamic = ["version"]
 dependencies = [
-    "ocrmypdf==17.14.2",
-    "pikepdf==10.18.3",
-    "pypdfium2==5.15.2",
+    "ocrmypdf==17.16.0",
+    "pikepdf==10.19.0",
+    "pypdfium2==5.16.0",
     "psutil==7.2.2",
     "truststore==0.10.5",
 ]
 
 [project.optional-dependencies]
-gui = ["PySide6-Essentials==6.12.0"]
+gui = ["PySide6-Essentials==6.12.1"]
 
 [dependency-groups]
 # What the release executable is built with: runtime dependencies + PyInstaller only, so
@@ -38,20 +38,20 @@ gui = ["PySide6-Essentials==6.12.0"]
 build = ["pyinstaller==6.22.3"]
 dev = [
     {include-group = "build"},
-    "PySide6-Essentials==6.12.0",
-    "black==26.10.1",
+    "PySide6-Essentials==6.12.1",
+    "black==26.12.0",
     "build==1.6.1",
-    "coverage==7.17.5",
-    "hypothesis==6.170.22",
-    "mutmut==3.8.1",
-    "mypy==2.4.1",
+    "coverage==7.18.0",
+    "hypothesis==6.178.0",
+    "mutmut==3.10.0",
+    "mypy==2.5.0",
     "pillow==13.0.0",
     "pytest==9.2.0",
     "pytest-cov==7.1.0",
     "pytest-qt==4.5.0",
     "pytest-timeout==2.4.0",
-    "ruff==0.17.6",
-    "types-psutil==7.2.2.20261122",
+    "ruff==0.17.8",
+    "types-psutil==7.2.2.20261223",
 ]
 
 [project.scripts]
@@ -138,7 +138,7 @@ exclude_also = [
 # Mutation testing targets the decision-heavy core: settings/policies/paths, discovery,
 # scheduling, statistics and publication. UI, CLI and engine adapters are covered by
 # UI/integration/E2E tests instead (see docs/mutation-baseline.md).
-paths_to_mutate = ["src/"]
+source_paths = ["src/"]
 do_not_mutate = [
     "src/searchify_pdf/ui/*",
     "src/searchify_pdf/cli/*",
@@ -151,6 +151,6 @@ do_not_mutate = [
     "src/searchify_pdf/storage/locks.py",
     "src/searchify_pdf/storage/atomic.py",
 ]
-tests_dir = ["tests/unit/"]
+pytest_add_cli_args_test_selection = ["tests/unit/"]
 also_copy = ["tests/"]
 pytest_add_cli_args = ["-q", "-x", "-p", "no:cacheprovider"]

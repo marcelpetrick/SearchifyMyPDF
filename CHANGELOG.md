@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.27.7 — 2026-12-24
+
+- build(deps): OCRmyPDF 17.16.0, pikepdf 10.19.0, PySide6 6.12.1, pypdfium2 5.16.0 and refreshed tooling
+
 ## 0.27.6 — 2026-12-24
 
 - ci(coverage): require 99 % statement and 99 % branch coverage

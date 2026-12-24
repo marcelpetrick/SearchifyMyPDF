@@ -254,3 +254,4 @@ M2b ✅ (steps 21–31) · M3 🟡 Windows preview #10 · M4 🟡 macOS preview 
 | 0.27.4 | 2026-12-24 | fix(engine): never signal a process group for pid 1 or lower, and fail tests that try |
 | 0.27.5 | 2026-12-24 | ci(mutation): run on every push to main; local runs are isolated in their own process namespace or refused |
 | 0.27.6 | 2026-12-24 | ci(coverage): require 99 % statement and 99 % branch coverage |
+| 0.27.7 | 2026-12-24 | build(deps): OCRmyPDF 17.16.0, pikepdf 10.19.0, PySide6 6.12.1, pypdfium2 5.16.0 and refreshed tooling |

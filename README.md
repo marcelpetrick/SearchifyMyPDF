@@ -8,8 +8,8 @@
 [![Latest Release](https://img.shields.io/github/v/release/marcelpetrick/SearchifyMyPDF?sort=semver)](https://github.com/marcelpetrick/SearchifyMyPDF/releases/latest)
 [![License: GPL v3 or later](https://img.shields.io/badge/license-GPLv3%20or%20later-blue.svg)](LICENSE)
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776ab.svg)](https://www.python.org/)
-[![PySide6 6.12.0](https://img.shields.io/badge/PySide6-6.12.0-41cd52.svg)](https://doc.qt.io/qtforpython-6/)
-[![OCRmyPDF 17.14.2](https://img.shields.io/badge/OCRmyPDF-17.14.2-orange.svg)](https://ocrmypdf.readthedocs.io/)
+[![PySide6 6.12.1](https://img.shields.io/badge/PySide6-6.12.1-41cd52.svg)](https://doc.qt.io/qtforpython-6/)
+[![OCRmyPDF 17.16.0](https://img.shields.io/badge/OCRmyPDF-17.16.0-orange.svg)](https://ocrmypdf.readthedocs.io/)
 [![Coverage gate: 99% minimum for statements and branches](https://img.shields.io/badge/coverage%20gate-99%25%20statements%20%7C%2099%25%20branches-brightgreen.svg)](scripts/check_coverage.py)
 [![Mutation score ≥95%](https://img.shields.io/badge/mutation-100%25%20(min%2095%25)-brightgreen.svg)](docs/mutation-baseline.md)
 

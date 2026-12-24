@@ -1,6 +1,6 @@
 # Mutation testing baseline
 
-Tool: **mutmut 3.8.1** on Python 3.12 (`scripts/run_mutation.sh`, configuration in
+Tool: **mutmut 3.10.0** on Python 3.12 (`scripts/run_mutation.sh`, configuration in
 `[tool.mutmut]` of `pyproject.toml`). Run locally with `./localPipeline.sh --mutation`;
 GitHub runs it on every push to `main`, weekly and on demand (`.github/workflows/mutation.yml`).
 
