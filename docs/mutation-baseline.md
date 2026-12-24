@@ -28,6 +28,8 @@ workflow/fault tests; mutating sleep/timeout code mostly yields timing-only muta
 | 2026-11-10 after review | 998 | 979 | 19 | 0 | 100 % of non-equivalent |
 | 2026-11-11 first GitHub run | 1125 | 1101 | 19 | 5 | 99.5 % |
 | 2026-11-11 after review | 1125 | 1105 | 20 | 0 | 100 % of non-equivalent |
+| 2026-12-24 with language packs | 1290 | 1252 | 20 | 18 | 98.6 % |
+| 2026-12-24 after review | 1290 | 1269 | 20 | 1 | 99.9 %; the last one got its test afterwards |
 
 The first run showed weak assertions on error *details* (codes were checked, the
 offending values were not), incomplete round-trip checks of the statistics file,

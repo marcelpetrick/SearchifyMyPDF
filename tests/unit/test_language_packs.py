@@ -232,6 +232,10 @@ def test_local_files_are_read_in_binary_and_only_as_far_as_needed(
     error = error_of(lambda: store.install_file(tmp_path / "huge"))
     assert error.code == "unknown_file"
     assert asked == [("rb", 0), ("read", largest + 1)]  # one byte more shows "too long"
+    asked.clear()
+    empty = LanguagePackStore(tmp_path, Catalog())
+    assert error_of(lambda: empty.install_file(tmp_path / "huge")).code == "unknown_file"
+    assert asked == [("rb", 0), ("read", 1)]
 
 
 def test_the_folder_is_created_with_its_parents(tmp_path: Path) -> None:

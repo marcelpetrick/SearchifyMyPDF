@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.31.4 — 2026-12-24
+
+- test: cover the read limit of an empty language catalogue and record the mutation results
+
 ## 0.31.3 — 2026-12-24
 
 - test: cover the error details, read limit and leftover handling of the language pack store
