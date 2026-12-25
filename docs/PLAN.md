@@ -314,3 +314,4 @@ backlog is listed above; owner decisions are in #12.
 | 0.33.10 | 2026-12-25 | fix(text-check): read Tesseract's output as UTF-8, not in the Windows code page |
 | 0.33.11 | 2026-12-25 | fix(statistics): treat infinite and oversized numbers as a damaged file |
 | 0.33.12 | 2026-12-25 | fix(languages): keep the private copy of the Tesseract configuration removable |
+| 0.33.13 | 2026-12-25 | fix(sandbox): a link on PATH that points to itself no longer stops every document |

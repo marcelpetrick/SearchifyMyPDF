@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.33.13 — 2026-12-25
+
+- fix(sandbox): a link on PATH that points to itself no longer stops every document
+
 ## 0.33.12 — 2026-12-25
 
 - fix(languages): keep the private copy of the Tesseract configuration removable

@@ -189,6 +189,24 @@ def test_runtime_read_dirs_never_include_the_home_folder(
     assert Path(sys.prefix).resolve() in found or Path(sys.prefix).resolve() in home.parents
 
 
+@pytest.mark.skipif(os.name == "nt", reason="symbolic links need a privilege there")
+def test_a_link_that_points_to_itself_does_not_stop_every_worker(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Python 3.12 raises RuntimeError when it resolves one."""
+    (tmp_path / "loop").symlink_to(tmp_path / "loop")
+    (tmp_path / "good" / "bin").mkdir(parents=True)
+    loop = str(tmp_path / "loop")
+    monkeypatch.setattr(sandbox.sys, "path", [loop, *sys.path])
+    env = {
+        "PATH": os.pathsep.join([loop, str(tmp_path / "good" / "bin")]),
+        "TESSDATA_PREFIX": loop,
+    }
+    found = sandbox.runtime_read_dirs(env, Path("/nonexistent-home"))
+    assert (tmp_path / "good").resolve() in found  # the entries after it still count
+    assert tmp_path / "loop" not in found
+
+
 def test_runtime_read_dirs_include_the_bundle(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

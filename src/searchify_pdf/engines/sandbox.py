@@ -268,6 +268,14 @@ def child_read_dirs() -> list[Path]:
     return [] if _container() else runtime_read_dirs()
 
 
+def _resolved(path: Path) -> Path | None:
+    """``path`` without links, or None for one that leads back to itself."""
+    try:
+        return path.resolve()
+    except (OSError, RuntimeError):  # RuntimeError: Python 3.12 on a loop
+        return None
+
+
 def runtime_read_dirs(env: Mapping[str, str] | None = None, home: Path | None = None) -> list[Path]:
     """Folders a sandboxed Python + Tesseract process needs to read, without user data.
 
@@ -290,11 +298,13 @@ def runtime_read_dirs(env: Mapping[str, str] | None = None, home: Path | None = 
         if contents.name == "Contents" and contents.parent.suffix == ".app":
             candidates.append(contents)  # macOS: Frameworks links to data in Resources
     cwd = Path.cwd().resolve()
-    candidates += [Path(p) for p in sys.path if p and Path(p).resolve() != cwd]
+    candidates += [Path(p) for p in sys.path if p and _resolved(Path(p)) != cwd]
     for name in ("PATH", "LD_LIBRARY_PATH"):
         for entry in env.get(name, "").split(os.pathsep):
             if entry and Path(entry).is_absolute():
-                resolved = Path(entry).resolve()
+                resolved = _resolved(Path(entry))
+                if resolved is None:
+                    continue
                 candidates.append(resolved)
                 if not _contains(home, resolved.parent):  # /opt/x/bin → /opt/x, never ~/.local
                     candidates.append(resolved.parent)
@@ -303,7 +313,7 @@ def runtime_read_dirs(env: Mapping[str, str] | None = None, home: Path | None = 
         candidates.append(Path(tessdata))
     found: list[Path] = []
     for candidate in candidates:
-        path = candidate.resolve() if candidate.is_absolute() else None
+        path = _resolved(candidate) if candidate.is_absolute() else None
         if path is None or not _is_dir(path) or _contains(path, home) or path in found:
             continue
         found.append(path)
