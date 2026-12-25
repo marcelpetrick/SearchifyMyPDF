@@ -302,3 +302,4 @@ backlog is listed above; owner decisions are in #12.
 | 0.32.2 | 2026-12-25 | docs(plan): status of Windows, macOS and the former backlog |
 | 0.32.3 | 2026-12-25 | docs(security): the owner accepts the unreachable Pillow flaw for the next release (CVE-2026-137940) |
 | 0.33.0 | 2026-12-25 | feat(languages): report in which language each page is written, on request and without changing recognition (ADR 0021, #4) |
+| 0.33.1 | 2026-12-25 | build(deps): update hypothesis to 6.179.0 and rpds-py to 2026.12.2 |

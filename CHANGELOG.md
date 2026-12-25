@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.33.1 — 2026-12-25
+
+- build(deps): update hypothesis to 6.179.0 and rpds-py to 2026.12.2
+
 ## 0.33.0 — 2026-12-25
 
 - feat(languages): report in which language each page is written, on request and without changing recognition (ADR 0021, #4)
