@@ -85,4 +85,6 @@ def download(
         raise PackError("download_failed", str(cause) or type(cause).__name__) from exc
     if cancel.is_set():
         raise PackError("cancelled")
+    if len(data) < pack.size:  # a lost connection looks like the end of the file
+        raise PackError("download_failed", f"{len(data)} of {pack.size} bytes")
     return bytes(data)

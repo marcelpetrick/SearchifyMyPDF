@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.33.5 — 2026-12-25
+
+- fix(languages): report a lost connection as a failed download, not as a wrong checksum
+
 ## 0.33.4 — 2026-12-25
 
 - fix(updater): keep the previous version by copying on macOS volumes without hard links

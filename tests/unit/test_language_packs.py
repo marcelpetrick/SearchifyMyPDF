@@ -326,6 +326,15 @@ def test_download_stops_just_after_the_catalogued_size() -> None:
     assert response.reads == 3 and response.closed  # 15 of 1000 bytes for a 12-byte pack
 
 
+def test_connection_lost_during_the_download_is_not_called_a_bad_checksum() -> None:
+    """http.client ends a body that is cut short like a complete one."""
+    response = Response(MODELS["fra"][:7])
+    error = error_of(
+        lambda: download(catalog_of(), "fra", threading.Event(), opener=lambda _r: response)
+    )
+    assert (error.code, error.detail) == ("download_failed", "7 of 12 bytes")
+
+
 @pytest.mark.parametrize("reads", [1, 4])  # during the transfer; with the final empty read
 def test_download_can_be_cancelled(reads: int) -> None:
     cancel = threading.Event()
