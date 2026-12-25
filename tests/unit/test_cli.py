@@ -270,7 +270,7 @@ def test_check_update(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_default_engine_factory() -> None:
-    assert cli._default_engine().name == "ocrmypdf"
+    assert cli.default_engine().name == "ocrmypdf"
 
 
 def test_entry_point_dispatch(

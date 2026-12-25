@@ -10,16 +10,19 @@ OCRmyPDF exit code; diagnostics go to stderr.
 
 from __future__ import annotations
 
+import importlib
 import json
 import os
 import sys
 import tempfile
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
 from searchify_pdf.engines.pillow_guard import block_image_math
 
 WORKER_FLAG = "--searchify-engine-worker"
+MISSING_DEPENDENCY = 3  # OCRmyPDF's "missing dependency"
 OTHER_ERROR = 15
 PERMISSION_ERROR = 5  # OCRmyPDF's "file access error"
 
@@ -81,7 +84,13 @@ def confine(source: Path) -> None:
     print(report.describe(), file=sys.stderr, flush=True)
 
 
-def main(argv: list[str]) -> int:
+def main(argv: list[str], *, plugins: Sequence[str] = (), ocr_engine: str = "auto") -> int:
+    """Convert one document; returns the exit code.
+
+    ``plugins`` (importable OCRmyPDF plugin modules) and ``ocr_engine`` (OCRmyPDF's name of
+    the recognizer) let another engine use this sandboxed worker (ADR 0020). They come from
+    the code that starts the worker, never from the request.
+    """
     block_image_math()  # before anything imports Pillow
     if len(argv) != 1:
         print("usage: worker '<json request>'", file=sys.stderr)
@@ -95,6 +104,12 @@ def main(argv: list[str]) -> int:
         print(f"invalid worker request: {exc}", file=sys.stderr)
         return 1
     try:
+        for plugin in plugins:  # before the sandbox: it may not be readable afterwards
+            importlib.import_module(plugin)
+    except ImportError as exc:
+        print(f"cannot load the engine plugin: {exc}", file=sys.stderr)
+        return MISSING_DEPENDENCY
+    try:
         # Opened before the sandbox: OCRmyPDF writes through this handle, so the worker
         # needs no rights on the destination folder (on Windows, OCRmyPDF would otherwise
         # try to create a temporary file beside the output there).
@@ -102,7 +117,7 @@ def main(argv: list[str]) -> int:
     except OSError as exc:
         print(f"cannot open the output: {exc}", file=sys.stderr)
         return PERMISSION_ERROR
-    kwargs["output_file"] = output
+    kwargs.update(output_file=output, ocr_engine=ocr_engine, plugins=list(plugins))
     confine(Path(request["source"]))
     import ocrmypdf
     from ocrmypdf.exceptions import ExitCodeException

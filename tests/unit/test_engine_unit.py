@@ -88,6 +88,39 @@ def test_worker_main_maps_exceptions(monkeypatch: pytest.MonkeyPatch, tmp_path: 
     assert getattr(streams[0], "name", "") == str(tmp_path / "b") and streams[0].closed  # type: ignore[attr-defined]
 
 
+def test_worker_uses_the_engine_of_its_caller_not_of_the_request(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import ocrmypdf
+
+    calls: list[dict[str, object]] = []
+
+    def ocr(**kwargs: object) -> int:
+        calls.append(kwargs)
+        return 0
+
+    monkeypatch.setattr(ocrmypdf, "ocr", ocr)
+    monkeypatch.setattr(worker, "confine", lambda source: None)
+    out = tmp_path / "b.pdf"
+    req = json.dumps(
+        {
+            "source": "a",
+            "output": str(out),
+            "languages": ["eng"],
+            "mode": "preserve_text",
+            "plugins": ["evil"],
+            "ocr_engine": "evil",
+        }
+    )
+    assert worker.main([req]) == 0
+    assert worker.main([req], plugins=("json",), ocr_engine="other") == 0
+    assert [(c["plugins"], c["ocr_engine"]) for c in calls] == [([], "auto"), (["json"], "other")]
+    out.unlink()
+    assert worker.main([req], plugins=("no_such_plugin",)) == worker.MISSING_DEPENDENCY
+    assert "no_such_plugin" in capsys.readouterr().err
+    assert len(calls) == 2 and not out.exists()  # stopped before anything was written
+
+
 def test_worker_reports_an_output_it_cannot_open(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

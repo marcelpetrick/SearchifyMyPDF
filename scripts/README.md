@@ -34,6 +34,7 @@ repository root themselves.
 | `badge_data.py`, `publish_badges.sh` | CI only: turn the measured coverage and mutation score into the README badge data and put it on the branch `badges`. |
 | `mutation_score.py` | Compute the mutation score from `mutmut results`, excluding reviewed equivalents in `docs/mutation-equivalent.txt`. |
 | `benchmark.py` | Reproducible sequential/fixed/auto OCR benchmark on a synthetic corpus; records platform, versions, wall time, medians, peak memory. |
+| `compare_engines.py` | Compare Tesseract and, given the Python of an environment that has it, RapidOCR on the ground-truth pages: words, characters, umlauts, word boxes, CPU time, memory; offline. See [`docs/benchmarks.md`](../docs/benchmarks.md#ocr-engine-comparison-5-adr-0020). |
 | `screenshot.py` | Capture real screenshots of the running UI (real OCR batch) into `docs/media/`. |
 | `audit_dependencies.sh` | Audit the locked runtime dependencies for known vulnerabilities with pip-audit. |
 | `generate_samples.py` | Write a synthetic manual-test corpus (nested umlaut folders, scans, eight scanner defects — skew, noise, blur, low contrast, low resolution, landscape, two columns, upside down —, a 40-page report, digital, mixed, encrypted, owner-restricted, signed, corrupt, naturally suffixed). |

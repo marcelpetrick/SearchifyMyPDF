@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.31.6 — 2026-12-25
+
+- refactor(engine): one place names the OCR engine, another recognizer can use the sandboxed worker, and engines can be compared offline (#5)
+
 ## 0.31.5 — 2026-12-25
 
 - test: the running-copies test no longer copies protected file flags on macOS

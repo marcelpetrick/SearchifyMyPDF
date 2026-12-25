@@ -109,8 +109,10 @@ flowchart LR
 ```
 
 Only `ui/` imports Qt. The engine is reached through the small `OcrEngine` protocol
-(`capabilities`, `readiness_problem`, `run`), so another engine can be added without
-touching UI or workflow.
+(`capabilities`, `readiness_problem`, `run`, `text_checker`), so another engine can be added
+without touching UI or workflow: `engines/default.py` names the engine in use, and the worker
+accepts another OCRmyPDF recognizer
+([ADR 0020](adr/0020-additional-ocr-engines.md)).
 
 ## Key flows
 

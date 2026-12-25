@@ -126,3 +126,63 @@ Time: rendering a dense 1950 page at 200 dpi 0.8 s, recognizing it 2.6 s with a
 single-threaded Tesseract; the sampled pages are recognized in parallel. The system
 Tesseract with OpenMP took 10.0 s for the same page when not limited to one thread
 (`OMP_THREAD_LIMIT=1` is set for the check, like OCRmyPDF does for conversions).
+
+## OCR engine comparison (#5, ADR 0020)
+
+Reproduce with `scripts/compare_engines.py`. Add
+`--rapidocr-python /path/to/venv/bin/python` to measure RapidOCR on the same page images; that
+environment needs `rapidocr` and `onnxruntime`. The images go straight to the engine, without
+deskew and without the PDF step, therefore the numbers differ slightly from the section above.
+
+**Measured: Tesseract only.** 2026-12-24, Manjaro Linux x86-64, 20 logical CPUs, Tesseract 5.5.5
+(system package), tessdata_fast 4.1.0, `deu+eng`, one thread, script run with Python 3.14.10.
+The machine was heavily loaded (load average 79), so only CPU time is given.
+
+| Pages | Words (mean / worst) | Characters | Words with ä ö ü ß exact | Word box overlap | CPU s per page |
+| --- | --- | --- | --- | --- | --- |
+| German clean (6: 2 fonts × 3 resolutions) | 100 % / 100 % | 100 % | 100 % | 95.5 % | 0.87 |
+| German with scanner defects (4) | 99.6 % / 98.2 % | 99.9 % | 96.4 % | — | 0.90 |
+| English clean (6) | 100 % / 100 % | 100 % | — | 95.5 % | 0.96 |
+| English with scanner defects (4) | 99.3 % / 97.1 % | 100.0 % (rounded) | — | — | 0.98 |
+| Real 1950 Bundesgesetzblatt page (1) | 94.8 % | 98.7 % | 86.1 % | — | 4.33 |
+| Real English pages 1929–1967 (3) | all 12 keywords found | — | — | — | 2.15 |
+
+Peak memory: 95 MiB for a Tesseract process. *Exact* words must match in case, punctuation and
+every letter; the other columns ignore case and punctuation. *Word box overlap* is the
+intersection over union with the position where the word was drawn.
+
+**Not measured: RapidOCR.** The environment prepared for it could not be read where this
+comparison ran. The RapidOCR half of the script follows the calls in OCRmyPDF 17.16.0's own
+adapter, but has only been tested against a stand-in for its result, never the real package.
+What the documentation says (read 2026-12-24, **not verified here**):
+
+| | Tesseract (measured above) | RapidOCR 3.10.1 with PP-OCRv6 small (documentation) |
+| --- | --- | --- |
+| German accuracy, umlauts, ß | see above | no published figure found |
+| Strength | — | "often reads numbers, codes and short table cells more accurately than Tesseract" [1] |
+| CPU time | see above | "roughly four times the CPU time per page" [1] |
+| Memory | 95 MiB per process | "about 1.2 GB of memory per worker" [1] |
+| Additional install size | none | about 340 MB [1] |
+| Licence of the code | Apache-2.0 | Apache-2.0 [2]; ONNX Runtime MIT [3] |
+| Licence of the models | Apache-2.0 | Apache-2.0 according to the project's README, derived from PaddleOCR [4] |
+| Maintenance | — | six PyPI releases from June to December 2026 [2] |
+| Offline | yes | English and German models are in the wheel; the page orientation model and other scripts are downloaded on first use [1] |
+
+The project's corpus contains no tables or columns of numbers, which is the strength claimed for
+RapidOCR. A decision in its favour needs such pages with ground truth first.
+
+Other candidates, from documentation only. Not measured, because each needs a much larger
+runtime or has no clear model licence, and none was installed:
+
+| Candidate | Latest release (PyPI) | Code | Model weights | Remarks |
+| --- | --- | --- | --- | --- |
+| [EasyOCR](https://github.com/JaidedAI/EasyOCR) | 1.7.2, 2024-09-24 | Apache-2.0 | not stated on the pages read | PyTorch; downloads models; no release for over two years |
+| [docTR](https://github.com/mindee/doctr) | 1.2.0, 2026-11-24 | Apache-2.0 | not stated on the pages read | PyTorch; maintained |
+| [Kraken](https://github.com/mittagessen/kraken) | 7.3, 2026-12-04 | Apache-2.0 | not stated on the pages read | the user has to choose and fetch a model; maintained |
+| [Surya](https://github.com/datalab-to/surya) | 0.24.1, 2026-12-04 | Apache-2.0 | modified OpenRAIL-M with commercial limits | 689M-parameter model behind a vLLM or llama.cpp server; downloads 1.4 GB |
+| [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) | 3.8.0, 2026-12-03 | Apache-2.0 | not stated on the pages read | same model family as RapidOCR, with a heavier runtime; maintained |
+
+[1]: https://ocrmypdf.readthedocs.io/en/latest/cookbook.html
+[2]: https://pypi.org/project/rapidocr/
+[3]: https://pypi.org/project/onnxruntime/
+[4]: https://github.com/RapidAI/RapidOCR

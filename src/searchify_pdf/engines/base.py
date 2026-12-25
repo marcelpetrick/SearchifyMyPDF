@@ -66,6 +66,12 @@ class LanguagePacks(Protocol):
 
 
 class OcrEngine(Protocol):
+    """What the workflow, the CLI and the UI need from an engine (ADR 0020).
+
+    The workflow does not look at :class:`EngineCapabilities`: ``run`` itself answers a
+    request that the engine cannot serve, for example ``Reason.REDO_UNSUPPORTED``.
+    """
+
     name: str
 
     def capabilities(self) -> EngineCapabilities: ...
@@ -74,7 +80,9 @@ class OcrEngine(Protocol):
         """``None`` when the engine can run with ``languages``; otherwise a reason."""
         ...
 
-    def run(self, request: EngineRequest, cancel: threading.Event) -> EngineResult: ...
+    def run(self, request: EngineRequest, cancel: threading.Event) -> EngineResult:
+        """Write the searchable copy to ``request.output``; ends soon after ``cancel``."""
+        ...
 
     def text_checker(self, languages: tuple[str, ...]) -> TextChecker | None:
         """Cross-checks existing text layers (#6); None when the engine cannot."""

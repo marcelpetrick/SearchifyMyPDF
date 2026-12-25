@@ -41,6 +41,7 @@ from searchify_pdf.domain.settings import (
 )
 from searchify_pdf.domain.text_quality import UNKNOWN, TextQuality
 from searchify_pdf.engines.base import OcrEngine
+from searchify_pdf.engines.default import default_engine
 from searchify_pdf.engines.pdf_inspect import (
     PdfInfo,
     PdfInspectionError,
@@ -626,18 +627,12 @@ def self_update(
     return EXIT_OK
 
 
-def _default_engine() -> OcrEngine:
-    from searchify_pdf.engines.ocrmypdf_engine import OcrmypdfEngine
-
-    return OcrmypdfEngine(packs=LanguagePackStore(current_settings_home().directory))
-
-
 def main(
     argv: Sequence[str] | None = None,
     *,
     stdin: TextIO | None = None,
     stdout: TextIO | None = None,
-    engine_factory: Callable[[], OcrEngine] = _default_engine,
+    engine_factory: Callable[[], OcrEngine] = default_engine,
     gui_launcher: Callable[[Settings, list[Path], Path], int] | None = None,
     update_checker: Callable[[], UpdateCheck] = check_for_update,
     updater_factory: Callable[[], SelfUpdater] = SelfUpdater,

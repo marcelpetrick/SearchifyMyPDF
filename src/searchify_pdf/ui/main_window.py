@@ -61,6 +61,7 @@ from searchify_pdf.domain.settings import (
 )
 from searchify_pdf.domain.text_quality import TextQuality
 from searchify_pdf.engines.base import OcrEngine
+from searchify_pdf.engines.default import default_engine
 from searchify_pdf.i18n import language_name, pack_error_text, quality_text, reason_text, tr
 from searchify_pdf.platform.components import load_inventory
 from searchify_pdf.platform.desktop import (
@@ -591,9 +592,7 @@ class MainWindow(QMainWindow):
 
     def _default_engine(self) -> OcrEngine:
         """Reads the packs this window manages, also after the settings moved."""
-        from searchify_pdf.engines.ocrmypdf_engine import OcrmypdfEngine
-
-        return OcrmypdfEngine(packs=self.packs)
+        return default_engine(self.packs)
 
     def _refresh_engine_label(self) -> None:
         try:
