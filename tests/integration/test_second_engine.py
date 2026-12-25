@@ -53,7 +53,7 @@ class FixedTextEngine:
         self._runner = OcrmypdfEngine(command=lambda: _command(plugin))
 
     def capabilities(self) -> EngineCapabilities:
-        return EngineCapabilities("Fixed text 1", "1", ("deu", "eng"), False, False)
+        return EngineCapabilities("Fixed text 1", "1", ("deu", "eng"), ("deu", "eng"), False, False)
 
     def readiness_problem(self, languages: tuple[str, ...]) -> tuple[Reason, str] | None:
         missing = [

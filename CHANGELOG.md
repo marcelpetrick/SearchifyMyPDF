@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.31.8 — 2026-12-25
+
+- test: the test-only engine states its built-in languages
+
 ## 0.31.7 — 2026-12-25
 
 - test: parser processes started by the import-guard tests get a private temporary folder
