@@ -299,3 +299,4 @@ backlog is listed above; owner decisions are in #12.
 | 0.32.0 | 2026-12-25 | feat(security): on Windows the packaged app parses PDFs in an AppContainer that also blocks reading other files and the network (ADR 0016, #13) |
 | 0.32.1 | 2026-12-25 | test(native): the macOS application is opened without the test suite's settings folder and language data (#11) |
 | 0.32.2 | 2026-12-25 | docs(plan): status of Windows, macOS and the former backlog |
+| 0.32.3 | 2026-12-25 | docs(security): the owner accepts the unreachable Pillow flaw for the next release (CVE-2026-137940) |

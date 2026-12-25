@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.32.3 — 2026-12-25
+
+- docs(security): the owner accepts the unreachable Pillow flaw for the next release (CVE-2026-137940)
+
 ## 0.32.2 — 2026-12-25
 
 - docs(plan): status of Windows, macOS and the former backlog
