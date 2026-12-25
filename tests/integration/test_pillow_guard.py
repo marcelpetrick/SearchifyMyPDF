@@ -6,8 +6,10 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -36,9 +38,16 @@ atexit.register(probe)
 
 def _child(module: str, *args: str, stdin: bytes = b"") -> subprocess.CompletedProcess[bytes]:
     code = PROBE + f"runpy.run_module({module!r}, run_name='__main__', alter_sys=True)"
-    return subprocess.run(
-        [sys.executable, "-c", code, *args], input=stdin, capture_output=True, timeout=300
-    )
+    # As in the application, the process gets a folder of its own: on Windows the sandbox
+    # labels it Low, and everything created in the shared one later would inherit that.
+    with tempfile.TemporaryDirectory(prefix="searchify-") as private:
+        return subprocess.run(
+            [sys.executable, "-c", code, *args],
+            input=stdin,
+            capture_output=True,
+            timeout=300,
+            env={**os.environ, **dict.fromkeys(("TMPDIR", "TEMP", "TMP"), private)},
+        )
 
 
 def _assert_blocked(stderr: bytes) -> None:

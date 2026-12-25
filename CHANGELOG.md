@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.31.7 — 2026-12-25
+
+- test: parser processes started by the import-guard tests get a private temporary folder
+
 ## 0.31.6 — 2026-12-25
 
 - refactor(engine): one place names the OCR engine, another recognizer can use the sandboxed worker, and engines can be compared offline (#5)
