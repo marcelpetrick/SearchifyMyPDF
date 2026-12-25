@@ -310,3 +310,4 @@ backlog is listed above; owner decisions are in #12.
 | 0.33.6 | 2026-12-25 | fix(languages): a damaged pack no longer holds back the others when the settings move |
 | 0.33.7 | 2026-12-25 | fix(windows): a failed container launch leaves no grant on the work folder that the Low integrity child uses next (ADR 0016, #13) |
 | 0.33.8 | 2026-12-25 | fix(security): a too deeply nested answer of the PDF service fails the document instead of escaping as RecursionError (ADR 0017) |
+| 0.33.9 | 2026-12-25 | fix(windows): the log no longer claims Low integrity when the sandbox is switched off |

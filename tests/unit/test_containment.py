@@ -247,6 +247,20 @@ def test_settings_that_exclude_the_container(
 
 @pytest.mark.usefixtures("frozen")
 @pytest.mark.parametrize(
+    ("value", "layer"),
+    [("off", "no sandbox"), ("NO", "no sandbox"), ("low", "low integrity")],
+)
+def test_the_log_does_not_promise_a_sandbox_that_is_off(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, value: str, layer: str
+) -> None:
+    monkeypatch.setenv(sandbox.DISABLE_ENV, value)
+    caplog.set_level("INFO", "searchify_pdf")
+    assert containment.active() is None
+    assert f"sandbox: {layer} for parsers (SEARCHIFY_PDF_SANDBOX={value.lower()})" in caplog.text
+
+
+@pytest.mark.usefixtures("frozen")
+@pytest.mark.parametrize(
     ("value", "layer"), [("lpac", "lpac"), ("AppContainer", "appcontainer"), ("1", "appcontainer")]
 )
 def test_layer_setting(

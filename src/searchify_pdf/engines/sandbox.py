@@ -416,6 +416,11 @@ def _low_integrity(dirs: list[Path], files: list[Path]) -> bool:  # pragma: no c
     return sandbox_windows.apply(dirs, files)
 
 
+def switched_off() -> bool:
+    """Did the user turn the sandbox off (``SEARCHIFY_PDF_SANDBOX=off``)?"""
+    return os.environ.get(DISABLE_ENV, "").lower() in {"off", "0", "false", "no"}
+
+
 def apply(
     writable_dirs: Iterable[Path],
     writable_files: Iterable[Path] = (),
@@ -430,9 +435,9 @@ def apply(
     that don't exist are skipped). The executable is granted on its own, never its
     folder: a one-file build loads its modules from itself and may sit in Downloads.
     """
-    setting = os.environ.get(DISABLE_ENV, "").lower()
-    if setting in {"off", "0", "false", "no"}:
+    if switched_off():
         return SandboxReport(disabled=True)
+    setting = os.environ.get(DISABLE_ENV, "").lower()
     restrict_reads = readable_dirs is not None and setting != ALLOW_READS
     system = platform.system()
     if system == "Darwin":

@@ -527,7 +527,9 @@ def selection() -> Selection:
         if _selection is None:
             _selection = select()
             if _selection.note:
-                layer = _selection.container.layer if _selection.container else "low integrity"
+                layer = "no sandbox" if sandbox.switched_off() else "low integrity"
+                if _selection.container:
+                    layer = _selection.container.layer
                 log.info("sandbox: %s for parsers (%s)", layer, _selection.note)
         return _selection
 
