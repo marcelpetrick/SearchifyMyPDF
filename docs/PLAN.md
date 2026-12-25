@@ -307,3 +307,4 @@ backlog is listed above; owner decisions are in #12.
 | 0.33.3 | 2026-12-25 | fix(updater): hidden processes of other users no longer lock the window during an update |
 | 0.33.4 | 2026-12-25 | fix(updater): keep the previous version by copying on macOS volumes without hard links |
 | 0.33.5 | 2026-12-25 | fix(languages): report a lost connection as a failed download, not as a wrong checksum |
+| 0.33.6 | 2026-12-25 | fix(languages): a damaged pack no longer holds back the others when the settings move |

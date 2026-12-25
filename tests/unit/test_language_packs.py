@@ -281,6 +281,16 @@ def test_adopt_copies_only_what_is_missing(store: LanguagePackStore, tmp_path: P
     assert store.installed() == ("ell", "fra")  # the source is left alone
 
 
+def test_adopt_takes_every_intact_pack_along(store: LanguagePackStore, tmp_path: Path) -> None:
+    for code in ("chi_sim", "ell", "fra"):
+        store.install(code, MODELS[code])
+    store.path("ell").write_bytes(b"damaged")
+    target = LanguagePackStore(tmp_path / "profile", store.catalog)
+    error = error_of(lambda: target.adopt(store))
+    assert (error.code, error.detail) == ("checksum_mismatch", "ell")
+    assert target.installed() == ("chi_sim", "fra")
+
+
 # -- download -------------------------------------------------------------------------
 
 

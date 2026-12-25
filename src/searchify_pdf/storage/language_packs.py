@@ -87,10 +87,21 @@ class LanguagePackStore:
             raise PackError(classify_os_error(exc), str(self.directory)) from exc
 
     def adopt(self, other: LanguagePackStore) -> None:
-        """Copy the packs of ``other`` that are missing here (the settings folder moved)."""
+        """Copy the packs of ``other`` that are missing here (the settings folder moved).
+
+        One that cannot be copied does not hold back the others; the first problem is
+        raised at the end.
+        """
+        problem: PackError | None = None
         for code in other.installed():
-            if code not in self.installed():
+            if code in self.installed():
+                continue
+            try:
                 self.install(code, other.read(code))
+            except PackError as exc:
+                problem = problem or exc
+        if problem is not None:
+            raise problem
 
     def _remove_stale_temporaries(self) -> None:
         """Leftovers of a write that was killed; recent ones may belong to another window."""
