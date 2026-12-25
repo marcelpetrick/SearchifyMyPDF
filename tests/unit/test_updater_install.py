@@ -328,6 +328,29 @@ def test_slow_new_version_keeps_the_previous_one(app: Path) -> None:
     assert names(app) == UNTOUCHED
 
 
+@pytest.mark.parametrize("ended", [False, True], ids=["unconfirmed", "rollback failed"])
+def test_retry_after_an_uncertain_swap_keeps_the_working_version(
+    app: Path, monkeypatch: pytest.MonkeyPatch, ended: bool
+) -> None:
+    """The old window still runs, but its file is the new version already."""
+
+    def restore(self: PosixSwap, layout: Layout) -> None:
+        raise PermissionError("in use")
+
+    monkeypatch.setattr(PosixSwap, "restore", restore)
+    layout, release = Layout(app), Release("1.1.0", NEW)
+    options: dict[str, Any] = {"starter": Started(code=1 if ended else None), "start_seconds": -1}
+    first = make(app, release, **options)
+    first.stage("1.1.0")
+    problem_of(first.install)
+    assert layout.previous.read_bytes() == OLD and layout.journal.exists()
+    release.requested.clear()
+    error = problem_of(make(app, release, **options).stage, "1.1.0")
+    assert error.problem is UpdateProblem.UNCONFIRMED and str(layout.previous) in error.detail
+    assert release.requested == [] and not layout.lock.exists()
+    assert layout.previous.read_bytes() == OLD and layout.journal.exists()
+
+
 def test_failed_rollback_names_the_kept_file(app: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     def restore(self: PosixSwap, layout: Layout) -> None:
         raise PermissionError("in use")

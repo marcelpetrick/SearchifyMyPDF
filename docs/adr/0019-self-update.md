@@ -61,7 +61,8 @@ would otherwise treat it as a child that shares the old unpacked files) and wait
 version removes the journal when its window runs (GUI) or when the hidden
 `--confirm-update` start gets that far (CLI); only then does the old one exit. If the new
 version ends first, the old one puts the previous version back. After 120 seconds without
-an answer the user is told, and both versions stay. The updater never kills a process.
+an answer the user is told, and both versions stay. While the journal exists, no further
+update starts: it would replace the kept version. The updater never kills a process.
 
 | Interrupted | What is on disk | Next start |
 | --- | --- | --- |

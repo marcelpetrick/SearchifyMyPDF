@@ -196,6 +196,10 @@ class SelfUpdater:
             raise UpdateError(UpdateProblem.NOT_NEWER, version)
         self._acquire()
         try:
+            if self.layout.journal.exists():
+                # An earlier swap is unconfirmed: the installed file is not the running
+                # version any more, and another swap would replace the only good copy.
+                raise UpdateError(UpdateProblem.UNCONFIRMED, str(self.layout.previous))
             sums = self._metadata(version, CHECKSUMS, cancel)
             signature = self._metadata(version, SIGNATURE, cancel)
             trust.verify_signature(sums, signature, self._keys)

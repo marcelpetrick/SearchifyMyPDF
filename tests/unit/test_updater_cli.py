@@ -136,5 +136,16 @@ def test_starts_confirm_themselves(monkeypatch: pytest.MonkeyPatch) -> None:
     assert launched == 0 and confirmed == [True, True]  # the window confirms when shown
 
 
+def test_leftovers_of_an_interrupted_update_are_settled_first(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Otherwise ``--update`` would mistake them for a new version that still starts."""
+    updater = FakeUpdater()
+    monkeypatch.setattr(cli, "confirm_current_start", lambda: updater.calls.append("settled"))
+    code, _ = run(updater, stdin=Tty("y\n"))
+    assert code == cli.EXIT_OK
+    assert updater.calls == ["settled", "9.0.0", [CONFIRM_FLAG]]
+
+
 def test_every_problem_has_a_text() -> None:
     assert [p for p in UpdateProblem if f"update.problem.{p.value}" not in MESSAGES] == []

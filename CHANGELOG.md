@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.33.2 — 2026-12-25
+
+- fix(updater): a second attempt no longer overwrites the kept working version while an update is unconfirmed
+
 ## 0.33.1 — 2026-12-25
 
 - build(deps): update hypothesis to 6.179.0 and rpds-py to 2026.12.2

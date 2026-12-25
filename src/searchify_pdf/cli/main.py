@@ -747,6 +747,7 @@ def main(
     if args.check_update:
         return report_update(update_checker(), settings.ui_language, stdout)
     if args.update:
+        confirm_current_start()  # clears what an interrupted earlier update left
         return self_update(
             update_checker(),
             updater_factory(),
