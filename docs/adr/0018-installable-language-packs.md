@@ -60,5 +60,9 @@ is the same file as the installed pack.
 - Korean is offered although it is weak: Tesseract's automatic page layout analysis loses
   part of the text (`docs/benchmarks.md`). Another layout mode read the test page
   correctly, but it would change every language and needs its own evaluation.
+- Tesseract 4 does not say where its language data is (only from source with a system
+  Tesseract; every packaged build brings Tesseract 5). Installed packs then need
+  `TESSDATA_PREFIX` set to that folder; without it, the app reports the language as not
+  installed. Not tested.
 - Hindi is offered although some words are damaged in the PDF text layer that OCRmyPDF
   writes. The recognition itself was correct.

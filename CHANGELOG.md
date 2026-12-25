@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.33.15 — 2026-12-25
+
+- docs(languages): packs with a system Tesseract 4 need TESSDATA_PREFIX (ADR 0018)
+
 ## 0.33.14 — 2026-12-25
 
 - fix(updater): Intel Macs find their own build in a release
