@@ -19,7 +19,8 @@ measured on Windows Server 2022; Microsoft documents only that an object without
 counts as Medium and by default refuses *writes* from below. Two rules follow:
 
 - Before the first Low integrity child starts, this run's grants are removed
-  (:func:`launch_failed`, :func:`select`), and those a crashed run left (:func:`sweep`).
+  (:func:`launch_failed`, :func:`select`), the one on the work folder of a child that could
+  not be launched (:meth:`Container.start`), and those a crashed run left (:func:`sweep`).
 - Nothing that another copy of the application needs gets a grant. The unpacked child
   reopens the archive in its executable, so it is started from a private copy of it.
 
@@ -307,6 +308,12 @@ class Container:
                 for stream in (stdin, stdout):
                     if stream is not None:
                         stream.close()
+                # The caller starts a Low integrity child in the same folder next, and
+                # the grant would lock that out.
+                try:
+                    self.api.revoke(workdir, self.sid)
+                except OSError as exc:
+                    log.info("sandbox: cannot remove the container grant on a work folder: %s", exc)
                 raise
             process = ContainedProcess(self.api, handle, pid, stdin, stdout)
             with self._lock:

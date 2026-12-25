@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.33.7 — 2026-12-25
+
+- fix(windows): a failed container launch leaves no grant on the work folder that the Low integrity child uses next (ADR 0016, #13)
+
 ## 0.33.6 — 2026-12-25
 
 - fix(languages): a damaged pack no longer holds back the others when the settings move

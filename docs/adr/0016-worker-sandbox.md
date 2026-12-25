@@ -137,7 +137,8 @@ process is created, so the application applies it
   - So the two layers never use the same files at the same time. When a launch fails, the
     application stops using the container, lets running documents finish (at most
     30 minutes, the default time limit of a document), ends the idle PDF service, removes
-    the grants, and only then starts a child at Low integrity. Ending the documents
+    the grants, including the one on the work folder of the failed launch, which the next
+    child uses, and only then starts a child at Low integrity. Ending the documents
     instead would fail them because of the sandbox. A worker still running after that
     time loses its grants and may fail. The PDF service is restarted whenever the layer
     has changed. Leftovers of crashed runs are removed at the first start of a parser,

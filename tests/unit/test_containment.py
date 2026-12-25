@@ -657,6 +657,16 @@ def test_a_failed_launch_leaks_nothing(
     assert not api.open
 
 
+def test_a_grant_that_stays_does_not_hide_the_failed_launch(
+    api: FakeApi, container: Container, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level("INFO", "searchify_pdf")
+    api.fail = {"launch", "revoke"}
+    with pytest.raises(ContainerError, match="launch failed"):
+        container.start(lambda _: [sys.executable], env={}, workdir=tmp_path)
+    assert "work folder: revoke failed" in caplog.text
+
+
 class StuckApi(FakeApi):
     def __init__(self) -> None:
         super().__init__()
@@ -774,6 +784,36 @@ def test_a_failed_launch_uses_the_other_layer(
     engine = OcrmypdfEngine(command=lambda: [sys.executable, "-c", plain])
     assert engine.run(request(tmp_path), threading.Event()).ok
     assert containment.active() is None
+
+
+@pytest.mark.parametrize("call", ["inheritable", "launch"])
+def test_the_other_layer_gets_a_work_folder_without_a_grant(
+    api: FakeApi,
+    container: Container,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    call: str,
+) -> None:
+    """The next child uses the same work folder; a grant on it locks Low integrity out."""
+    api.fail = {call}
+    granted: list[dict[Path, int]] = []
+    popen = subprocess.Popen
+
+    def start(*args: Any, **kwargs: Any) -> Any:
+        granted.append(api.acls)
+        return popen(*args, **kwargs)
+
+    monkeypatch.setattr(subprocess, "Popen", start)
+    use(monkeypatch, container)
+    engine = OcrmypdfEngine(command=lambda: [sys.executable, "-c", ""])
+    assert engine.run(request(tmp_path), threading.Event()).ok
+    fresh = Container(api, containment.APPCONTAINER, tmp_path)
+    service = PdfService(lambda: [sys.executable, "-c", SERVICE], container=lambda: fresh)
+    try:
+        assert service.layer() == "fake"
+    finally:
+        service.close()
+    assert granted == [{}, {}]
 
 
 @pytest.mark.parametrize(
