@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.33.17 — 2026-12-25
+
+- fix(ui): do not quit a background drop launch while further dropped files are being processed
+
 ## 0.33.16 — 2026-12-25
 
 - fix(ui): mark a selected language as not installed right after it was removed

@@ -318,3 +318,4 @@ backlog is listed above; owner decisions are in #12.
 | 0.33.14 | 2026-12-25 | fix(updater): Intel Macs find their own build in a release |
 | 0.33.15 | 2026-12-25 | docs(languages): packs with a system Tesseract 4 need TESSDATA_PREFIX (ADR 0018) |
 | 0.33.16 | 2026-12-25 | fix(ui): mark a selected language as not installed right after it was removed |
+| 0.33.17 | 2026-12-25 | fix(ui): do not quit a background drop launch while further dropped files are being processed |

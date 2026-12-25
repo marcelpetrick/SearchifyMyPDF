@@ -72,27 +72,38 @@ def run_in_background(app: QApplication, window: MainWindow) -> None:
     """
     app.setQuitOnLastWindowClosed(False)  # closing a question dialog must not quit
     all_succeeded = True
+    unreported = False  # a failure the user has not been asked about yet
+    asking = False
+
+    def busy() -> bool:
+        # A further drop arrived meanwhile: its batch runs, or is about to start.
+        return window.running or bool(window.queue)
 
     def finished(summary: BatchSummary) -> None:
-        nonlocal all_succeeded
-        all_succeeded = all_succeeded and summary.succeeded
-        if window.running:  # a further drop arrived meanwhile and was started
+        nonlocal all_succeeded, unreported, asking
+        if not summary.succeeded:
+            all_succeeded = False
+            unreported = True
+        if asking or busy():  # macOS delivers open events while the question is open
             return
+        while unreported:
+            unreported, asking = False, True
+            answer = window.message(
+                QMessageBox.Icon.Warning,
+                APP_NAME,
+                window.t("background.attention", summary=window.summary_label.text()),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            )
+            asking = False
+            if answer == QMessageBox.StandardButton.Yes:
+                window.batch_done = None
+                app.setQuitOnLastWindowClosed(True)
+                window.show()
+                return
+            if busy():
+                return
         window.batch_done = None
-        if all_succeeded:
-            app.exit(0)
-            return
-        answer = window.message(
-            QMessageBox.Icon.Warning,
-            APP_NAME,
-            window.t("background.attention", summary=window.summary_label.text()),
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-        )
-        if answer == QMessageBox.StandardButton.Yes:
-            app.setQuitOnLastWindowClosed(True)
-            window.show()
-        else:
-            app.exit(1)
+        app.exit(0 if all_succeeded else 1)
 
     window.batch_done = finished
 

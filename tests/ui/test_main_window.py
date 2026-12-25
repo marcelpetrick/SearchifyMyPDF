@@ -643,6 +643,58 @@ def _failed_summary(tmp_path: Path) -> BatchSummary:
     return BatchSummary((job,), (), 0.0, 1)
 
 
+@pytest.mark.parametrize("still_running", [True, False])
+def test_drop_launch_keeps_files_dropped_during_the_question(
+    qtbot: QtBot, tmp_path: Path, still_running: bool
+) -> None:
+    _app, window = app_module.create_window(Settings(), [], tmp_path, lambda: FakeEngine())
+    qtbot.addWidget(window)
+    fake = _FakeApp()
+    app_module.run_in_background(fake, window)  # type: ignore[arg-type]
+    hook = window.batch_done
+    assert hook is not None
+
+    def answer_no(*_: object) -> QMessageBox.StandardButton:
+        # a macOS open event is delivered while the question is open: its batch starts
+        if still_running:
+            window.batch = object()  # type: ignore[assignment]
+        else:
+            window.queue.append(tmp_path / "b.pdf")  # waiting for further events
+        return Std.No
+
+    window.message = answer_no
+    hook(_failed_summary(tmp_path))
+    assert not fake.exits and window.batch_done is hook
+    window.batch = None
+    window.queue.clear()
+    window.message = messages = Messages()
+    hook(BatchSummary((), (), 0.0, 1))
+    assert fake.exits == [1] and not messages.shown  # the failure was reported once
+
+
+def test_drop_launch_reports_a_batch_that_failed_during_the_question(
+    qtbot: QtBot, tmp_path: Path
+) -> None:
+    _app, window = app_module.create_window(Settings(), [], tmp_path, lambda: FakeEngine())
+    qtbot.addWidget(window)
+    fake = _FakeApp()
+    app_module.run_in_background(fake, window)  # type: ignore[arg-type]
+    hook = window.batch_done
+    assert hook is not None
+    shown: list[str] = []
+
+    def answer_no(icon: object, title: str, text: str, buttons: object) -> object:
+        shown.append(text)
+        if len(shown) == 1:
+            hook(_failed_summary(tmp_path))  # the next batch ends inside the question
+            assert not fake.exits
+        return Std.No
+
+    window.message = answer_no  # type: ignore[assignment]
+    hook(_failed_summary(tmp_path))
+    assert len(shown) == 2 and fake.exits == [1]
+
+
 def _started_by_finder(
     qtbot: QtBot, tmp_path: Path, settings: Settings, grace_ms: int
 ) -> tuple[_FakeApp, MainWindow, FileOpenFilter]:
