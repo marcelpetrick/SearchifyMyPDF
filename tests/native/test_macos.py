@@ -31,7 +31,11 @@ if sys.platform != "darwin" or not Path(ARCHIVE).is_file():
 
 
 @pytest.fixture
-def app(tmp_path: Path) -> Path:
+def app(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    # ``open`` hands this environment to the application. A user's has neither of these: the
+    # settings beside the bundle and its own language data must count.
+    monkeypatch.delenv("SEARCHIFY_PDF_HOME")  # set by conftest
+    monkeypatch.delenv("TESSDATA_PREFIX", raising=False)
     folder = tmp_path / "Programme für PDFs"
     folder.mkdir()
     subprocess.run(["ditto", "-x", "-k", ARCHIVE, str(folder)], check=True)
