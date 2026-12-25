@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.33.18 — 2026-12-25
+
+- fix(ui): closing the window no longer crashes when the batch ends while the question is open
+
 ## 0.33.17 — 2026-12-25
 
 - fix(ui): do not quit a background drop launch while further dropped files are being processed

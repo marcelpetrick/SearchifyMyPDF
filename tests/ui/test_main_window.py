@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from PySide6.QtCore import QMimeData, QPointF, Qt, QUrl
+from PySide6.QtCore import QCoreApplication, QEvent, QMimeData, QPointF, Qt, QUrl
 from PySide6.QtGui import QCloseEvent, QDragEnterEvent, QDropEvent, QFileOpenEvent, QImage
 from PySide6.QtWidgets import QApplication, QMessageBox
 from pytestqt.qtbot import QtBot
@@ -393,6 +393,23 @@ def test_close_with_failed_save_stays_open(
     event = QCloseEvent()
     window.closeEvent(event)
     assert not event.isAccepted()
+
+
+def test_close_when_the_batch_ends_during_the_question(qtbot: QtBot, tmp_path: Path) -> None:
+    src = synthetic.scanned_pdf(tmp_path / "a.pdf")
+    window = make_window(qtbot, tmp_path, FakeEngine(delay=0.2))
+    window.add_paths([src])
+    window.start()
+
+    def answer_late(*_: object) -> QMessageBox.StandardButton:
+        qtbot.waitUntil(lambda: not window.running, timeout=20000)
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        return Std.Yes
+
+    window.message = answer_late
+    event = QCloseEvent()
+    window.closeEvent(event)
+    assert event.isAccepted()
 
 
 def test_close_while_running(qtbot: QtBot, tmp_path: Path) -> None:

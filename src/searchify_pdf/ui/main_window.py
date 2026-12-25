@@ -1279,8 +1279,7 @@ class MainWindow(QMainWindow):
         self.drop_zone.dropEvent(event)
 
     def closeEvent(self, event: QCloseEvent) -> None:
-        batch = self.batch
-        if batch is not None:
+        if self.batch is not None:
             answer = self.message(
                 QMessageBox.Icon.Question,
                 APP_NAME,
@@ -1290,8 +1289,9 @@ class MainWindow(QMainWindow):
             if answer != QMessageBox.StandardButton.Yes:
                 event.ignore()
                 return
-            batch.cancel()
-            batch.wait()
+            if self.batch is not None:  # it may have ended while the question was open
+                self.batch.cancel()
+                self.batch.wait()
         if self.dirty:
             answer = self.message(
                 QMessageBox.Icon.Question,
