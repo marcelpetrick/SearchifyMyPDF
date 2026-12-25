@@ -56,6 +56,13 @@ def test_hostile_or_broken_frames_are_rejected(data: bytes) -> None:
         pdf_service.read_frame(io.BytesIO(data))
 
 
+def test_a_header_nested_too_deeply_is_rejected() -> None:
+    """The JSON parser gives up with RecursionError, which is not a ValueError."""
+    data = b"[" * 200_000
+    with pytest.raises(ProtocolError, match="bad header"):
+        pdf_service.read_frame(io.BytesIO(struct.pack(">I", len(data)) + data))
+
+
 def test_serve_answers_until_the_pipe_closes(tmp_path: Path) -> None:
     pdf = synthetic.scanned_pdf(tmp_path / "s.pdf").read_bytes()
     requests = (

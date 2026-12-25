@@ -91,7 +91,7 @@ def read_frame(stream: IO[bytes]) -> Reply:
         raise ProtocolError(f"header of {size} bytes")
     try:
         header = json.loads(_read_exactly(stream, size))
-    except ValueError as exc:
+    except (ValueError, RecursionError) as exc:
         raise ProtocolError(f"bad header: {exc}") from exc
     if not isinstance(header, dict):
         raise ProtocolError("header is not an object")
