@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.32.2 — 2026-12-25
+
+- docs(plan): status of Windows, macOS and the former backlog
+
 ## 0.32.1 — 2026-12-25
 
 - test(native): the macOS application is opened without the test suite's settings folder and language data (#11)

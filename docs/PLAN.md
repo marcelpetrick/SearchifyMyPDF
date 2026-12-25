@@ -134,9 +134,27 @@ fixed on the way: invalid desktop entry (`Version=1.5`, two main categories).
 ### M3 / M4 — Windows, macOS
 Preview executables are built and smoke-tested on GitHub's Windows and macOS runners
 (`scripts/build_native_binary.sh`, `native.yml`) and attached to every release. The Windows
-executable bundles only the DLLs `tesseract.exe` imports, once (99.6 MB, was 154.2 MB). Still
-open for full support: the full test suite on those platforms, Explorer/Finder drop
-integration, code signing/notarization (#12), installer/app bundle. Issues #10, #11.
+executable bundles only the DLLs `tesseract.exe` imports, once (99.6 MB, was 154.2 MB).
+
+- ✅ The unit, UI and real-OCR tests run on both platforms, on macOS for Apple silicon and Intel.
+- ✅ Automated on the built files: Windows shell launch with dropped files and shortcuts, Ctrl+C
+  and Ctrl+Break in the console, Finder open events and a macOS application bundle
+  (`tests/native`).
+- ✅ The parsers are sandboxed on both; the packaged Windows app uses an AppContainer (ADR 0016).
+- ⏳ By hand, on real desktops: dragging with the mouse, SmartScreen and Gatekeeper wording,
+  Windows 10 and 11, Windows Search (`docs/manual-test-script.md`, #7, #10, #11).
+- ⏳ Signing and notarization need the owner's certificates (#12, `docs/owner-decisions.md`).
+
+### Backlog that was deferred until 2026-12
+- ✅ **Self-update (#2, ADR 0019):** built and tested, switched off until the owner creates the
+  signing key (`docs/release-signing.md`).
+- ✅ **Language packs (#3, ADR 0018):** 32 additional languages.
+- 🟡 **Page language detection (#4):** in progress.
+- ✅ **Additional OCR engines (#5, ADR 0020):** the engine can be replaced; RapidOCR was measured
+  and not added.
+- 🟡 **Desktop testing (#7):** script and report form are ready, testers are needed.
+- ✅ **Monetization (#8):** options in `docs/monetization-options.md`; the owner decides.
+- 🟡 **Sandbox (#13, ADRs 0016–0017):** done on all platforms; not yet tried on Windows 10/11.
 
 ## Status
 
@@ -145,7 +163,8 @@ flowcharts, sequence diagrams and the GitHub Actions pipeline in Mermaid) and
 [`docs/adr/`](adr/). Working rules: [`AGENTS.md`](../AGENTS.md).
 
 Milestones: **M0 ✅ · M1 ✅ · M2 ✅ ·
-M2b ✅ (steps 21–31) · M3 🟡 Windows preview #10 · M4 🟡 macOS preview #11.** Deferred backlog: issues #2 (stage 2), #3–#5, #7, #8, #12, #13.
+M2b ✅ (steps 21–31) · M3 🟡 Windows preview #10 · M4 🟡 macOS preview #11.** The deferred
+backlog is listed above; owner decisions are in #12.
 
 | ID | Status | Evidence |
 | --- | --- | --- |
@@ -279,3 +298,4 @@ M2b ✅ (steps 21–31) · M3 🟡 Windows preview #10 · M4 🟡 macOS preview 
 | 0.31.9 | 2026-12-25 | docs(engine): RapidOCR is measured against Tesseract and not added (ADR 0020, #5) |
 | 0.32.0 | 2026-12-25 | feat(security): on Windows the packaged app parses PDFs in an AppContainer that also blocks reading other files and the network (ADR 0016, #13) |
 | 0.32.1 | 2026-12-25 | test(native): the macOS application is opened without the test suite's settings folder and language data (#11) |
+| 0.32.2 | 2026-12-25 | docs(plan): status of Windows, macOS and the former backlog |
