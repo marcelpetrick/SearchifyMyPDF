@@ -61,6 +61,8 @@ def build_folder(
     configs = base.folder / "configs"  # OCRmyPDF asks for the "hocr" and "txt" outputs
     if configs.is_dir():
         shutil.copytree(configs, target / "configs", copy_function=shutil.copyfile)
+        # copytree takes over the mode: a read-only folder could not be removed again
+        (target / "configs").chmod(0o700)
     return target
 
 

@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.33.12 — 2026-12-25
+
+- fix(languages): keep the private copy of the Tesseract configuration removable
+
 ## 0.33.11 — 2026-12-25
 
 - fix(statistics): treat infinite and oversized numbers as a damaged file

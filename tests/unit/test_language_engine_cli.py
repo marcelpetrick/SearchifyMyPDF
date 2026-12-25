@@ -8,6 +8,7 @@ import errno
 import io
 import json
 import os
+import shutil
 import signal
 import sys
 import threading
@@ -21,7 +22,7 @@ from searchify_pdf.domain.jobs import Reason
 from searchify_pdf.domain.languages import Catalog, PackError
 from searchify_pdf.engines import ocrmypdf_engine
 from searchify_pdf.engines.base import EngineRequest, OcrMode
-from searchify_pdf.engines.language_data import BaseData
+from searchify_pdf.engines.language_data import BaseData, build_folder
 from searchify_pdf.engines.ocrmypdf_engine import OcrmypdfEngine
 from searchify_pdf.storage import language_packs
 from searchify_pdf.storage.language_packs import LanguagePackStore
@@ -75,6 +76,24 @@ def test_worker_gets_private_copies_only_when_a_pack_is_needed(tmp_path: Path, b
     assert folder.parent.name.startswith("searchify-ocr-") and not folder.exists()
     assert seen_by_worker(engine, tmp_path, "eng", "deu")[0] == base
     assert seen_by_worker(engine_with(None, base), tmp_path, "eng")[0] == base
+
+
+@pytest.mark.skipif(os.name == "nt", reason="folder permissions are a POSIX matter")
+def test_the_private_copy_of_read_only_data_can_be_removed(tmp_path: Path, base: Path) -> None:
+    configs = base / "configs"
+    configs.mkdir()
+    (configs / "hocr").write_text("tessedit_create_hocr 1\n")
+    store = LanguagePackStore(tmp_path / "home", catalog_of())
+    store.install("fra", MODELS["fra"])
+    work = tmp_path / "work"
+    work.mkdir()
+    configs.chmod(0o555)  # as in an immutable system or a read-only image
+    try:
+        assert build_folder(work, ("eng", "fra"), BaseData(base, ("eng",)), store) is not None
+    finally:
+        configs.chmod(0o755)
+    assert (work / "tessdata" / "configs" / "hocr").is_file()
+    shutil.rmtree(work)  # fails when the copy is read-only as well
 
 
 def test_readiness_names_every_missing_language(tmp_path: Path, base: Path) -> None:
