@@ -119,7 +119,7 @@ class Statistics:
                 batch_wall_seconds=tuple(float(v) for v in data.get("batch_wall_seconds", [])),
                 batch_ids=tuple(str(v) for v in data.get("batch_ids", [])),
             )
-        except (TypeError, ValueError) as exc:
+        except (TypeError, ValueError, OverflowError) as exc:  # Overflow: an infinite count
             raise StatisticsError("value_invalid", str(exc)) from exc
 
 
@@ -183,7 +183,7 @@ class StatisticsRepository:
             raise StatisticsError(classify_os_error(exc), str(exc)) from exc
         try:
             return Statistics.from_json(json.loads(raw.decode("utf-8")))
-        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        except ValueError as exc:  # not UTF-8, not JSON, or a number Python refuses to read
             raise StatisticsError("json_invalid", str(exc)) from exc
 
     def save(self, stats: Statistics) -> None:

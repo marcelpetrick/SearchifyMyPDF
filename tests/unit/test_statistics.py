@@ -100,6 +100,9 @@ def test_json_roundtrip_has_no_paths_or_text(tmp_path: Path) -> None:
         (b"{bad", "json_invalid"),
         (b"[]", "schema_invalid"),
         (b'{"schema_version": 1, "attempted": "x"}', "value_invalid"),
+        (b'{"schema_version": 1, "pages": {"inspected": 1e999}}', "value_invalid"),
+        (b'{"schema_version": 2, "detected_pages": {"deu": Infinity}}', "value_invalid"),
+        (b'{"schema_version": 2, "attempted": ' + b"9" * 5000 + b"}", "json_invalid"),
     ],
 )
 def test_corrupt_file(tmp_path: Path, content: bytes, code: str) -> None:

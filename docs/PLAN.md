@@ -312,3 +312,4 @@ backlog is listed above; owner decisions are in #12.
 | 0.33.8 | 2026-12-25 | fix(security): a too deeply nested answer of the PDF service fails the document instead of escaping as RecursionError (ADR 0017) |
 | 0.33.9 | 2026-12-25 | fix(windows): the log no longer claims Low integrity when the sandbox is switched off |
 | 0.33.10 | 2026-12-25 | fix(text-check): read Tesseract's output as UTF-8, not in the Windows code page |
+| 0.33.11 | 2026-12-25 | fix(statistics): treat infinite and oversized numbers as a damaged file |

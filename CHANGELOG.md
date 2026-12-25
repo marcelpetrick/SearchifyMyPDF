@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.33.11 — 2026-12-25
+
+- fix(statistics): treat infinite and oversized numbers as a damaged file
+
 ## 0.33.10 — 2026-12-25
 
 - fix(text-check): read Tesseract's output as UTF-8, not in the Windows code page
