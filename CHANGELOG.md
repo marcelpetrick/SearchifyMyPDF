@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.31.9 — 2026-12-25
+
+- docs(engine): RapidOCR is measured against Tesseract and not added (ADR 0020, #5)
+
 ## 0.31.8 — 2026-12-25
 
 - test: the test-only engine states its built-in languages

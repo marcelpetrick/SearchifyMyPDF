@@ -134,42 +134,42 @@ Reproduce with `scripts/compare_engines.py`. Add
 environment needs `rapidocr` and `onnxruntime`. The images go straight to the engine, without
 deskew and without the PDF step, therefore the numbers differ slightly from the section above.
 
-**Measured: Tesseract only.** 2026-12-24, Manjaro Linux x86-64, 20 logical CPUs, Tesseract 5.5.5
-(system package), tessdata_fast 4.1.0, `deu+eng`, one thread, script run with Python 3.14.10.
-The machine was heavily loaded (load average 79), so only CPU time is given.
+**Measured** on 2026-12-25, Manjaro Linux x86-64, 20 logical CPUs, both engines on the same page
+images in one run: Tesseract 5.5.5 (system package, tessdata_fast 4.1.0, `deu+eng`, one thread)
+and RapidOCR 3.10.1 with the models in its wheel on ONNX Runtime 1.32.0. Other builds were
+running on the machine, so only CPU time is given, and small differences in it mean nothing.
 
-| Pages | Words (mean / worst) | Characters | Words with ä ö ü ß exact | Word box overlap | CPU s per page |
-| --- | --- | --- | --- | --- | --- |
-| German clean (6: 2 fonts × 3 resolutions) | 100 % / 100 % | 100 % | 100 % | 95.5 % | 0.87 |
-| German with scanner defects (4) | 99.6 % / 98.2 % | 99.9 % | 96.4 % | — | 0.90 |
-| English clean (6) | 100 % / 100 % | 100 % | — | 95.5 % | 0.96 |
-| English with scanner defects (4) | 99.3 % / 97.1 % | 100.0 % (rounded) | — | — | 0.98 |
-| Real 1950 Bundesgesetzblatt page (1) | 94.8 % | 98.7 % | 86.1 % | — | 4.33 |
-| Real English pages 1929–1967 (3) | all 12 keywords found | — | — | — | 2.15 |
+| Pages | Engine | Words (mean / worst) | Characters | Words with ä ö ü ß exact | Word box overlap | CPU s per page |
+| --- | --- | --- | --- | --- | --- | --- |
+| German clean (6: 2 fonts × 3 resolutions) | Tesseract | 100 % / 100 % | 100 % | 100 % | 95.5 % | 0.75 |
+| | RapidOCR | 100 % / 100 % | 100 % | 100 % | 59.3 % | 23.28 |
+| German with scanner defects (4) | Tesseract | 99.6 % / 98.2 % | 99.9 % | 96.4 % | — | 0.74 |
+| | RapidOCR | **100 % / 100 %** | 100 % | **100 %** | — | 28.79 |
+| English clean (6) | Tesseract | 100 % / 100 % | 100 % | — | 95.5 % | 0.81 |
+| | RapidOCR | 100 % / 100 % | 100 % | — | 57.2 % | 13.54 |
+| English with scanner defects (4) | Tesseract | **99.3 % / 97.1 %** | 100.0 % (rounded) | — | — | 0.56 |
+| | RapidOCR | 96.8 % / 87.1 % | 98.3 % | — | — | 33.45 |
+| Real 1950 Bundesgesetzblatt page (1) | Tesseract | **94.8 %** | 98.7 % | 86.1 % | — | 4.42 |
+| | RapidOCR | 56.1 % | 61.3 % | 86.1 % | — | 23.34 |
+| Real English pages 1929–1967 (3) | Tesseract | all keywords found | — | — | — | 2.07 |
+| | RapidOCR | all keywords found | — | — | — | 8.48 |
 
-Peak memory: 95 MiB for a Tesseract process. *Exact* words must match in case, punctuation and
-every letter; the other columns ignore case and punctuation. *Word box overlap* is the
-intersection over union with the position where the word was drawn.
+Peak memory: 95 MiB for a Tesseract process, 681 MiB for RapidOCR. *Exact* words must match in
+case, punctuation and every letter; the other columns ignore case and punctuation. *Word box
+overlap* is the intersection over union with the position where the word was drawn; it decides
+how well a selection or a search hit fits the page.
 
-**Not measured: RapidOCR.** The environment prepared for it could not be read where this
-comparison ran. The RapidOCR half of the script follows the calls in OCRmyPDF 17.16.0's own
-adapter, but has only been tested against a stand-in for its result, never the real package.
-What the documentation says (read 2026-12-24, **not verified here**):
+RapidOCR is a little better on the German pages with defects, and clearly worse on the dense real
+page, on English pages with defects and in the word positions. The real page is a single
+document, and why RapidOCR loses text there was not examined. The corpus contains no tables or
+columns of numbers, which is the strength the OCRmyPDF documentation claims for it [1].
 
-| | Tesseract (measured above) | RapidOCR 3.10.1 with PP-OCRv6 small (documentation) |
+| | Tesseract | RapidOCR 3.10.1 (documentation, read 2026-12-24) |
 | --- | --- | --- |
-| German accuracy, umlauts, ß | see above | no published figure found |
-| Strength | — | "often reads numbers, codes and short table cells more accurately than Tesseract" [1] |
-| CPU time | see above | "roughly four times the CPU time per page" [1] |
-| Memory | 95 MiB per process | "about 1.2 GB of memory per worker" [1] |
 | Additional install size | none | about 340 MB [1] |
 | Licence of the code | Apache-2.0 | Apache-2.0 [2]; ONNX Runtime MIT [3] |
 | Licence of the models | Apache-2.0 | Apache-2.0 according to the project's README, derived from PaddleOCR [4] |
-| Maintenance | — | six PyPI releases from June to December 2026 [2] |
 | Offline | yes | English and German models are in the wheel; the page orientation model and other scripts are downloaded on first use [1] |
-
-The project's corpus contains no tables or columns of numbers, which is the strength claimed for
-RapidOCR. A decision in its favour needs such pages with ground truth first.
 
 Other candidates, from documentation only. Not measured, because each needs a much larger
 runtime or has no clear model licence, and none was installed:

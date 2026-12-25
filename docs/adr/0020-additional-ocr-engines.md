@@ -1,7 +1,7 @@
 # 0020 — Additional OCR engines
 
-- Status: accepted for the engine interface; RapidOCR is not added, open until it is measured (#5)
-- Date: 2026-12-24
+- Status: accepted; RapidOCR was measured and is not added (#5)
+- Date: 2026-12-25
 
 ## Context
 VISION §14 asks for another engine behind the `OcrEngine` protocol without changes to UI or
@@ -12,13 +12,15 @@ models in its wheel. The pinned OCRmyPDF 17.16.0 already contains an adapter for
 
 ## Evidence
 [`docs/benchmarks.md`](../benchmarks.md#ocr-engine-comparison-5-adr-0020) has the numbers.
-Tesseract was measured. RapidOCR **was not**: its environment was not accessible. There is
-therefore no result that says it is better or worse on German text. Its documented costs are about
-four times the CPU time, 1.2 GB of memory per worker and 340 MB of additional packages.
+Both engines read the same page images. RapidOCR is slightly better on German pages with scanner
+defects (100 % instead of 99.6 % of the words). It is worse on English pages with defects (96.8 %
+instead of 99.3 %) and reads 56.1 % instead of 94.8 % of the real 1950 page. Its word boxes overlap
+the true positions by 57–59 % instead of 95.5 %. It took 4 to 60 times the CPU time and 681 MiB
+instead of 95 MiB, and needs about 340 MB of additional packages.
 
 ## Decision
-1. **No second engine and no new dependency now.** Tesseract reads the clean pages without an
-   error, and a benefit of RapidOCR has not been shown. This is not a verdict on its accuracy.
+1. **No second engine and no new dependency.** For the documents this application is made for,
+   RapidOCR is not better overall and costs far more time, memory and disk space.
 2. **Keep the way open, and prove it.** `tests/integration/test_second_engine.py` runs a test-only
    engine through the unchanged workflow and command line, in the real sandboxed worker, with
    Tesseract not on the `PATH`. It needed these corrections:
@@ -31,9 +33,10 @@ four times the CPU time, 1.2 GB of memory per worker and 340 MB of additional pa
    PDF handling, sandbox, cancel, timeout, validation and publication stay the same.
 
 ## When to look at RapidOCR again
-Run `scripts/compare_engines.py --rapidocr-python …`, after adding pages with tables and numbers.
-It is worth an optional extra for source and pip installations if it is clearly better on such
-pages or on poor scans and does not lose umlauts. That work would still have to solve:
+The corpus has no pages with tables and columns of numbers, the strength claimed for RapidOCR. If
+users need those, add such pages and run `scripts/compare_engines.py --rapidocr-python …` again.
+It is worth an optional extra for source and pip installations if it is clearly better on them
+and no longer loses text on dense pages. That work would still have to solve:
 - **Selection:** a setting, a CLI option and `default_engine` taking the settings. That touches the
   settings page once; the workflow stays as it is.
 - **No download at run time:** OCRmyPDF's adapter fetches an orientation model from Hugging Face

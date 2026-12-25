@@ -276,3 +276,4 @@ M2b ✅ (steps 21–31) · M3 🟡 Windows preview #10 · M4 🟡 macOS preview 
 | 0.31.6 | 2026-12-25 | refactor(engine): one place names the OCR engine, another recognizer can use the sandboxed worker, and engines can be compared offline (#5) |
 | 0.31.7 | 2026-12-25 | test: parser processes started by the import-guard tests get a private temporary folder |
 | 0.31.8 | 2026-12-25 | test: the test-only engine states its built-in languages |
+| 0.31.9 | 2026-12-25 | docs(engine): RapidOCR is measured against Tesseract and not added (ADR 0020, #5) |
