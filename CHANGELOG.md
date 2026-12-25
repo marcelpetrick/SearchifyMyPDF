@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.33.21 — 2026-12-25
+
+- ci(mutation): show why mutmut failed instead of discarding its output
+
 ## 0.33.20 — 2026-12-25
 
 - fix(sandbox): a broken PATH entry no longer opens the folder that holds it to the parsers

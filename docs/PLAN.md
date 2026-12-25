@@ -322,3 +322,4 @@ backlog is listed above; owner decisions are in #12.
 | 0.33.18 | 2026-12-25 | fix(ui): closing the window no longer crashes when the batch ends while the question is open |
 | 0.33.19 | 2026-12-25 | docs(owner): the release notes must change once the builds are signed (#12) |
 | 0.33.20 | 2026-12-25 | fix(sandbox): a broken PATH entry no longer opens the folder that holds it to the parsers |
+| 0.33.21 | 2026-12-25 | ci(mutation): show why mutmut failed instead of discarding its output |
