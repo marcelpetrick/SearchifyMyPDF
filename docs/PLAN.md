@@ -320,3 +320,4 @@ backlog is listed above; owner decisions are in #12.
 | 0.33.16 | 2026-12-25 | fix(ui): mark a selected language as not installed right after it was removed |
 | 0.33.17 | 2026-12-25 | fix(ui): do not quit a background drop launch while further dropped files are being processed |
 | 0.33.18 | 2026-12-25 | fix(ui): closing the window no longer crashes when the batch ends while the question is open |
+| 0.33.19 | 2026-12-25 | docs(owner): the release notes must change once the builds are signed (#12) |

@@ -102,7 +102,8 @@ fill all roles, and whether a one-file program that contains third-party librari
 
 The build is prepared: `scripts/package_macos_app.sh` signs and notarizes when these secrets
 exist in the GitHub repository, and does nothing without them. It was only ever run without
-them, so expect to adjust it at the first real use.
+them, so expect to adjust it at the first real use. Then also change the download notes in
+`scripts/prepare_release.sh`, which say that the builds are not signed or notarized.
 
 | Secret | Content |
 | --- | --- |
