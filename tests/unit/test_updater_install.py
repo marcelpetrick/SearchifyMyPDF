@@ -13,6 +13,7 @@ import errno
 import hashlib
 import json
 import os
+import runpy
 import shutil
 import subprocess
 import sys
@@ -436,6 +437,26 @@ def test_swap_without_hard_links_copies(app: Path, monkeypatch: pytest.MonkeyPat
     with pytest.raises(OSError, match="full"):
         PosixSwap().swap(layout)
     assert app.read_bytes() == NEW and not layout.previous.exists()
+
+
+def test_macos_reports_missing_hard_links_with_its_own_error_number(
+    app: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ENOTSUP and EOPNOTSUPP are the same number on Linux, but 45 and 102 on macOS."""
+    with monkeypatch.context() as patch:
+        patch.setattr(errno, "ENOTSUP", 45)
+        patch.setattr(errno, "EOPNOTSUPP", 102)
+        on_macos = runpy.run_path(str(swap.__file__))["NO_HARDLINK_ERRNOS"]
+    monkeypatch.setattr(swap, "NO_HARDLINK_ERRNOS", on_macos)
+
+    def no_link(source: Path, destination: Path) -> None:
+        raise OSError(45, "Operation not supported")
+
+    monkeypatch.setattr(swap.os, "link", no_link)
+    layout = Layout(app)
+    layout.staged.write_bytes(NEW)
+    PosixSwap().swap(layout)
+    assert app.read_bytes() == NEW and layout.previous.read_bytes() == OLD
 
 
 def test_disk_full_during_the_swap(app: Path, monkeypatch: pytest.MonkeyPatch) -> None:

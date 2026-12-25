@@ -33,7 +33,14 @@ from searchify_pdf.storage.atomic import atomic_write_bytes
 from searchify_pdf.storage.locks import FileLock
 
 PREVIOUS = ".before-update"  # distinctive: such a file is deleted once obsolete
-NO_HARDLINK_ERRNOS = {errno.EPERM, errno.EOPNOTSUPP, errno.ENOSYS, errno.EMLINK, errno.EINVAL}
+NO_HARDLINK_ERRNOS = {
+    errno.EPERM,
+    errno.ENOTSUP,  # macOS, where it differs from EOPNOTSUPP
+    errno.EOPNOTSUPP,
+    errno.ENOSYS,
+    errno.EMLINK,
+    errno.EINVAL,
+}
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
