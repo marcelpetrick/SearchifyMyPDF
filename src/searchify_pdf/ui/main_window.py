@@ -657,6 +657,7 @@ class MainWindow(QMainWindow):
         """Open the language manager; afterwards offer what is installed now."""
         self.dialog_runner(LanguageDialog(self.packs, self.builtin_languages, self.lang, self))
         self._sync_language_boxes(self._ticked_languages())
+        self._refresh_engine_label()  # ask again: a removed pack is no longer usable
         self._form_changed()
 
     # ------------------------------------------------------------------ queue

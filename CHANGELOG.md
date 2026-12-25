@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.33.16 — 2026-12-25
+
+- fix(ui): mark a selected language as not installed right after it was removed
+
 ## 0.33.15 — 2026-12-25
 
 - docs(languages): packs with a system Tesseract 4 need TESSDATA_PREFIX (ADR 0018)

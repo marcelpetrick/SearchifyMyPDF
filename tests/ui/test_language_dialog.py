@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import threading
 from pathlib import Path
 
@@ -14,6 +15,7 @@ from pytestqt.qtbot import QtBot
 from searchify_pdf.domain.jobs import Reason
 from searchify_pdf.domain.languages import Catalog, PackError
 from searchify_pdf.domain.settings import Settings, UiLanguage
+from searchify_pdf.engines.base import EngineCapabilities
 from searchify_pdf.engines.language_data import BaseData
 from searchify_pdf.engines.ocrmypdf_engine import OcrmypdfEngine
 from searchify_pdf.platform.pack_download import Progress
@@ -258,6 +260,23 @@ def test_manager_updates_the_choices_and_keeps_unsaved_ones(
     assert window.language_boxes["fra"].text() == "French"
     assert not window.language_boxes["fra"].isChecked()
     assert window.form_settings().ocr_languages == ("deu",) and window.dirty
+
+
+def test_manager_marks_a_removed_language_as_missing(
+    qtbot: QtBot, store: LanguagePackStore
+) -> None:
+    class PackEngine(FakeEngine):
+        def capabilities(self) -> EngineCapabilities:  # like the real one: packs included
+            available = ("deu", "eng", *store.installed())
+            return dataclasses.replace(super().capabilities(), available_languages=available)
+
+    store.install("fra", MODELS["fra"])
+    window = make_window(qtbot, store, Settings(ocr_languages=("eng", "fra")))
+    window.engine_factory = PackEngine
+    window.retranslate()
+    window.dialog_runner = lambda _dialog: store.remove("fra")
+    window.manage_languages_button.click()
+    assert window.language_boxes["fra"].text() == "French (not installed)"
 
 
 def test_missing_language_is_named_in_the_result(
