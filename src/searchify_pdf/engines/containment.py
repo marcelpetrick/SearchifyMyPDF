@@ -127,6 +127,9 @@ class Api(Protocol):
     def terminate(self, process: int) -> None: ...
 
 
+WAIT_POLL_SECONDS = 0.02
+
+
 class ContainedProcess:
     """A process in the container, used like :class:`subprocess.Popen`."""
 
@@ -143,23 +146,25 @@ class ContainedProcess:
         self.pid, self.stdin, self.stdout = pid, stdin, stdout
         self.returncode: int | None = None
 
-    def _check(self, milliseconds: int) -> int | None:
+    def _check(self) -> int | None:
         with self._lock:
             if self.returncode is None:
-                self.returncode = self._api.wait(self._handle, milliseconds)
+                self.returncode = self._api.wait(self._handle, 0)
                 if self.returncode is not None:
                     self._api.close(self._handle)
             return self.returncode
 
     def poll(self) -> int | None:
-        return self._check(0)
+        return self._check()
 
     def wait(self, timeout: float | None = None) -> int:
         deadline = None if timeout is None else time.monotonic() + timeout
-        # Short waits, so another thread can still kill the process in between.
-        while (code := self._check(50)) is None:
+        # Sleep without the lock: a thread that takes it again at once may never let the
+        # one in that wants to kill the process.
+        while (code := self._check()) is None:
             if deadline is not None and time.monotonic() >= deadline:
                 raise subprocess.TimeoutExpired("contained process", timeout or 0.0)
+            time.sleep(WAIT_POLL_SECONDS)
         return code
 
     def kill(self) -> None:

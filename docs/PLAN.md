@@ -323,3 +323,4 @@ backlog is listed above; owner decisions are in #12.
 | 0.33.19 | 2026-12-25 | docs(owner): the release notes must change once the builds are signed (#12) |
 | 0.33.20 | 2026-12-25 | fix(sandbox): a broken PATH entry no longer opens the folder that holds it to the parsers |
 | 0.33.21 | 2026-12-25 | ci(mutation): show why mutmut failed instead of discarding its output |
+| 0.33.22 | 2026-12-25 | fix(windows): waiting for a contained process no longer keeps another thread from ending it (#13) |

@@ -685,8 +685,10 @@ class StuckApi(FakeApi):
     def __init__(self) -> None:
         super().__init__()
         self.killed = threading.Event()
+        self.waits: set[int] = set()
 
     def wait(self, process: int, milliseconds: int) -> int | None:
+        self.waits.add(milliseconds)
         return 1 if self.killed.wait(milliseconds / 1000) else None
 
     def terminate(self, process: int) -> None:
@@ -694,7 +696,8 @@ class StuckApi(FakeApi):
 
 
 def test_waiting_times_out_and_allows_a_kill() -> None:
-    process = ContainedProcess(StuckApi(), 1, 4242)
+    api = StuckApi()
+    process = ContainedProcess(api, 1, 4242)
     assert process.poll() is None
     with pytest.raises(subprocess.TimeoutExpired):
         process.wait(0.01)
@@ -702,6 +705,7 @@ def test_waiting_times_out_and_allows_a_kill() -> None:
     timer.start()
     assert process.wait() == 1
     timer.join()
+    assert api.waits == {0}  # never blocks while it holds the lock that a kill needs
 
 
 # --- the engine and the service use it -----------------------------------------------------------

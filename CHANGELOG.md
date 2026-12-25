@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.33.22 — 2026-12-25
+
+- fix(windows): waiting for a contained process no longer keeps another thread from ending it (#13)
+
 ## 0.33.21 — 2026-12-25
 
 - ci(mutation): show why mutmut failed instead of discarding its output
