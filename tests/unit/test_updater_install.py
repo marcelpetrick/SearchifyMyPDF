@@ -21,6 +21,7 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+import psutil
 import pytest
 
 from searchify_pdf import __main__ as entry
@@ -271,6 +272,40 @@ def test_other_instances_finds_only_copies_of_this_file(tmp_path: Path) -> None:
     finally:
         child.wait()
     assert service.other_instances(tmp_path / "unused") == []
+
+
+def test_other_instances_when_the_system_hides_foreign_processes(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Linux with ``hidepid=1``: asking about another user's process is refused."""
+    copy = tmp_path / "app"
+
+    class Process:
+        def __init__(self, pid: int, parent: Process | None, exe: Path | None = copy) -> None:
+            self.pid, self._parent = pid, parent
+            self.info = {"pid": pid, "exe": None if exe is None else str(exe)}
+
+        def parent(self) -> Process:
+            if self._parent is None:
+                raise psutil.AccessDenied(self.pid)
+            return self._parent
+
+        def parents(self) -> list[Process]:
+            raise psutil.AccessDenied(self.pid)
+
+        def children(self, recursive: bool = False) -> list[Process]:
+            raise psutil.AccessDenied(self.pid)
+
+    shell = Process(4001, None, None)
+    launcher = Process(4002, shell)
+    me = Process(4003, launcher)
+    worker = Process(4005, Process(4004, me))
+    other = Process(4006, shell)
+    monkeypatch.setattr(psutil, "Process", lambda: me)
+    monkeypatch.setattr(
+        psutil, "process_iter", lambda attrs: iter([shell, launcher, me, worker, other])
+    )
+    assert service.other_instances(copy) == [4006]
 
 
 # ------------------------------------------------------------------- failing new version

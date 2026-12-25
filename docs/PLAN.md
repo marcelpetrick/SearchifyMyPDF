@@ -304,3 +304,4 @@ backlog is listed above; owner decisions are in #12.
 | 0.33.0 | 2026-12-25 | feat(languages): report in which language each page is written, on request and without changing recognition (ADR 0021, #4) |
 | 0.33.1 | 2026-12-25 | build(deps): update hypothesis to 6.179.0 and rpds-py to 2026.12.2 |
 | 0.33.2 | 2026-12-25 | fix(updater): a second attempt no longer overwrites the kept working version while an update is unconfirmed |
+| 0.33.3 | 2026-12-25 | fix(updater): hidden processes of other users no longer lock the window during an update |

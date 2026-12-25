@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.33.3 — 2026-12-25
+
+- fix(updater): hidden processes of other users no longer lock the window during an update
+
 ## 0.33.2 — 2026-12-25
 
 - fix(updater): a second attempt no longer overwrites the kept working version while an update is unconfirmed

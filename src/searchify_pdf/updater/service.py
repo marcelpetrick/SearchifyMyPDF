@@ -25,6 +25,8 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import NoReturn, Protocol
 
+import psutil
+
 from searchify_pdf import __version__
 from searchify_pdf.platform.runtime import external_env
 from searchify_pdf.platform.updates import parse_version
@@ -97,21 +99,31 @@ def start_process(command: Sequence[str], env: Mapping[str, str]) -> subprocess.
     )
 
 
+def _ancestors(process: psutil.Process) -> set[int]:
+    """Process ids above ``process``, as far as the system lets us look."""
+    found = set()
+    with contextlib.suppress(psutil.Error):  # e.g. ``hidepid`` hides other users' processes
+        while (parent := process.parent()) is not None:
+            found.add(parent.pid)
+            process = parent
+    return found
+
+
 def other_instances(executable: Path) -> list[int]:
     """Other running copies of ``executable``, without our own parents and children.
 
     They would start their OCR workers from the replaced file. Processes of other users
     may be invisible; that is a documented limit.
     """
-    import psutil
-
     me = psutil.Process()
-    family = {me.pid, *(p.pid for p in me.parents()), *(p.pid for p in me.children(True))}
+    above = {me.pid, *_ancestors(me)}
     found = []
     for process in psutil.process_iter(["pid", "exe"]):
         exe = process.info["exe"]
-        if exe and process.info["pid"] not in family and Path(exe) == executable:
-            found.append(process.info["pid"])
+        if not exe or process.pid in above or Path(exe) != executable:
+            continue
+        if me.pid not in _ancestors(process):
+            found.append(process.pid)
     return found
 
 
