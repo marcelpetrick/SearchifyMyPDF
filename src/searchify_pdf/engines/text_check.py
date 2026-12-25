@@ -66,7 +66,8 @@ class TesseractTextChecker:
         done = subprocess.run(
             [exe, str(image), "stdout", "-l", self.languages],
             capture_output=True,
-            text=True,
+            encoding="utf-8",  # Tesseract's output, whatever the system's code page is
+            errors="replace",
             timeout=self.timeout_seconds,
             check=True,
             env=env,

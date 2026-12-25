@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.33.10 — 2026-12-25
+
+- fix(text-check): read Tesseract's output as UTF-8, not in the Windows code page
+
 ## 0.33.9 — 2026-12-25
 
 - fix(windows): the log no longer claims Low integrity when the sandbox is switched off

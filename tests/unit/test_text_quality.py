@@ -4,6 +4,10 @@
 
 from __future__ import annotations
 
+import os
+import subprocess
+from pathlib import Path
+
 import pytest
 
 from searchify_pdf.domain.settings import UiLanguage
@@ -20,6 +24,7 @@ from searchify_pdf.domain.text_quality import (
     verdict_for,
     words,
 )
+from searchify_pdf.engines.text_check import TesseractTextChecker
 from searchify_pdf.i18n import quality_text
 
 TEXT = "The quarterly report was approved; revenue increased in March"
@@ -97,3 +102,17 @@ def test_quality_sentences_in_both_languages() -> None:
     assert "looks good" in quality_text(TextQuality(0.97, 1, Verdict.GOOD))
     assert "doubtful" in quality_text(TextQuality(0.7, 1, Verdict.DOUBTFUL))
     assert "could not be checked" in quality_text(UNKNOWN)
+
+
+@pytest.mark.skipif(os.name == "nt", reason="needs a POSIX shell script as Tesseract")
+def test_recognised_text_is_utf_8_whatever_the_system_code_page(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Tesseract writes UTF-8; Python would expect the ANSI code page on Windows."""
+    text = "Prüfung der Beträge für „Köln”, Это текст"
+    fake = tmp_path / "tesseract"
+    fake.write_text(f"#!/bin/sh\necho '{text}'\nprintf '\\377'\n", encoding="utf-8")
+    fake.chmod(0o755)
+    monkeypatch.setattr(subprocess, "_text_encoding", lambda: "cp1252")
+    read = TesseractTextChecker(("deu",))._recognize(str(fake), tmp_path / "page.png", None)
+    assert read == f"{text}\n\ufffd"  # a stray byte costs one character, not the check
