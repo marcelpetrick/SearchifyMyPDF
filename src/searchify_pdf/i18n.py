@@ -10,6 +10,7 @@ errors, progress and summaries. Unknown keys fall back to English, then to the k
 from __future__ import annotations
 
 from searchify_pdf.domain.jobs import Reason
+from searchify_pdf.domain.language_detection import NOT_MEASURED, UNCERTAIN, LanguageReport
 from searchify_pdf.domain.languages import PackError
 from searchify_pdf.domain.settings import UiLanguage
 from searchify_pdf.domain.text_quality import TextQuality
@@ -316,6 +317,21 @@ MESSAGES: dict[str, dict[UiLanguage, str]] = {
     "lang.kor": {EN: "Korean", DE: "Koreanisch"},
     "settings.deskew": {EN: "Straighten tilted pages", DE: "Schiefe Seiten begradigen"},
     "settings.rotate": {EN: "Fix upside-down or sideways pages", DE: "Gedrehte Seiten aufrichten"},
+    "settings.detect_languages": {
+        EN: "Report the language of each page (information only, recognition stays the same)",
+        DE: "Sprache jeder Seite melden (nur zur Information, die Erkennung bleibt gleich)",
+    },
+    "pages.languages": {EN: "Page languages: {counts}", DE: "Seitensprachen: {counts}"},
+    "pages.uncertain": {EN: "uncertain", DE: "unsicher"},
+    "pages.not_measured": {EN: "not measured", DE: "nicht gemessen"},
+    "pages.not_installed": {
+        EN: "Some pages look like {names}. This language is not installed; installing and selecting it may improve the result",
+        DE: "Einige Seiten sehen nach {names} aus. Diese Sprache ist nicht installiert; installieren und auswählen kann das Ergebnis verbessern",
+    },
+    "pages.not_selected": {
+        EN: "Some pages look like {names}. This language is installed but not selected; selecting it may improve the result",
+        DE: "Einige Seiten sehen nach {names} aus. Diese Sprache ist installiert, aber nicht ausgewählt; auswählen kann das Ergebnis verbessern",
+    },
     "settings.existing_text": {
         EN: "If a PDF already has text",
         DE: "Wenn ein PDF bereits Text hat",
@@ -516,10 +532,7 @@ MESSAGES: dict[str, dict[UiLanguage, str]] = {
     "stats.pages": {EN: "Pages", DE: "Seiten"},
     "stats.timing": {EN: "Timing", DE: "Zeiten"},
     "stats.languages": {EN: "Configured languages", DE: "Eingestellte Sprachen"},
-    "stats.detected": {
-        EN: "Detected document language: not measured",
-        DE: "Erkannte Dokumentsprache: nicht gemessen",
-    },
+    "stats.detected": {EN: "Detected languages (pages)", DE: "Erkannte Sprachen (Seiten)"},
     "stats.per_document": {
         EN: "Per document: {count} measured · mean {mean:.1f} s · median {median:.1f} s · total {total:.1f} s",
         DE: "Pro Dokument: {count} gemessen · Mittel {mean:.1f} s · Median {median:.1f} s · Summe {total:.1f} s",
@@ -691,6 +704,27 @@ def language_name(code: str, language: UiLanguage = EN) -> str:
     """The name of an OCR language; the code itself for one without a translation."""
     key = f"lang.{code}"
     return tr(key, language) if key in MESSAGES else code
+
+
+def page_value_name(value: str, language: UiLanguage = EN) -> str:
+    """A detected language, or "uncertain" / "not measured"."""
+    if value in (UNCERTAIN, NOT_MEASURED):
+        return tr(f"pages.{value}", language)
+    return language_name(value, language)
+
+
+def language_report_lines(report: LanguageReport, language: UiLanguage = EN) -> list[str]:
+    """Page languages of a document or batch and what to do about them; empty when off."""
+    if not report.pages:
+        return []
+    counts = {**report.languages}
+    counts.update({v: report.count(v) for v in (UNCERTAIN, NOT_MEASURED) if report.count(v)})
+    text = ", ".join(f"{page_value_name(v, language)} {n}" for v, n in counts.items())
+    lines = [tr("pages.languages", language, counts=text)]
+    hints = {"pages.not_installed": report.not_installed, "pages.not_selected": report.not_selected}
+    for key, codes in hints.items():
+        lines += [tr(key, language, names=language_name(code, language)) for code in codes]
+    return lines
 
 
 def reason_text(reason: Reason, detail: str, language: UiLanguage = EN) -> str:

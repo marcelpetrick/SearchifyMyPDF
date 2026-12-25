@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.33.0 — 2026-12-25
+
+- feat(languages): report in which language each page is written, on request and without changing recognition (ADR 0021, #4)
+
 ## 0.32.3 — 2026-12-25
 
 - docs(security): the owner accepts the unreachable Pillow flaw for the next release (CVE-2026-137940)

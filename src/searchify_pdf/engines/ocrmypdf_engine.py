@@ -49,6 +49,7 @@ from searchify_pdf.engines.base import (
     TextChecker,
 )
 from searchify_pdf.engines.language_data import BaseData, build_folder
+from searchify_pdf.engines.page_languages import read_result
 from searchify_pdf.engines.win32_container import ContainerError
 from searchify_pdf.engines.worker import WORKER_FLAG
 from searchify_pdf.platform.process import own_console_flags
@@ -271,6 +272,7 @@ class OcrmypdfEngine:
             "deskew": deskew,
             "rotate_pages": request.rotate_pages,
             "page_jobs": request.page_jobs,
+            "detect_languages": request.detect_languages,
         }
         return json.dumps(payload), notes
 
@@ -351,12 +353,13 @@ class OcrmypdfEngine:
             log.seek(0)
             output = log.read().decode("utf-8", "replace")
             detail = output[-MAX_DETAIL_CHARS:].strip()
+            languages = read_result(Path(workdir.name)) if request.detect_languages else ()
         if outcome is not None:
             return EngineResult(False, outcome, detail, notes)
         code = process.returncode
         _log.info("OCR worker %d ended with %s: %s", process.pid, code, _layer(output))
         if code == 0:
-            return EngineResult(True, Reason.OK, "", notes)
+            return EngineResult(True, Reason.OK, "", notes, languages)
         reason = EXIT_REASONS.get(code, Reason.ENGINE_FAILED)
         if request.mode is OcrMode.REDO_OCR and reason in {
             Reason.ENGINE_FAILED,

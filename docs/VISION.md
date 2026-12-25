@@ -303,7 +303,7 @@ Deliver and test Intel and Apple Silicon applications, native open/drop events, 
 | --- | --- |
 | User-triggered self-update | Button checks trusted release source, downloads and verifies matching OS/architecture asset, replaces safely via platform-appropriate helper/restart, preserves settings, supports rollback; no MVP implementation. Stage 1 (ADR 0014): on request, check GitHub's latest release and offer its download page; nothing downloaded |
 | Additional OCR languages | Manage packs with verified provenance; script-aware quality tests and offline behavior |
-| Language detection | Evaluate page-level mixed-language handling; never infer an entire document solely from its first page |
+| Language detection | Evaluate page-level mixed-language handling; never infer an entire document solely from its first page — implemented as an opt-in report per page that does not change recognition (ADR 0021) |
 | Additional engines | Implement adapter without rewriting UI/workflow; compare accuracy, speed, licensing |
 | Existing-OCR quality cross-check | Meaningful quality signals and user review; avoid treating text presence as quality — implemented as agreement with a fresh recognition (ADR 0013) |
 | Expanded desktop testing | Recruit Windows/macOS/Linux testers; publish repeatable test script and supported matrix |

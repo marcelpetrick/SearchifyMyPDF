@@ -149,7 +149,8 @@ executable bundles only the DLLs `tesseract.exe` imports, once (99.6 MB, was 154
 - ✅ **Self-update (#2, ADR 0019):** built and tested, switched off until the owner creates the
   signing key (`docs/release-signing.md`).
 - ✅ **Language packs (#3, ADR 0018):** 32 additional languages.
-- 🟡 **Page language detection (#4):** in progress.
+- ✅ **Page language detection (#4, ADR 0021):** optional report per page, off by default;
+  recognition does not change.
 - ✅ **Additional OCR engines (#5, ADR 0020):** the engine can be replaced; RapidOCR was measured
   and not added.
 - 🟡 **Desktop testing (#7):** script and report form are ready, testers are needed.
@@ -300,3 +301,4 @@ backlog is listed above; owner decisions are in #12.
 | 0.32.1 | 2026-12-25 | test(native): the macOS application is opened without the test suite's settings folder and language data (#11) |
 | 0.32.2 | 2026-12-25 | docs(plan): status of Windows, macOS and the former backlog |
 | 0.32.3 | 2026-12-25 | docs(security): the owner accepts the unreachable Pillow flaw for the next release (CVE-2026-137940) |
+| 0.33.0 | 2026-12-25 | feat(languages): report in which language each page is written, on request and without changing recognition (ADR 0021, #4) |

@@ -69,7 +69,7 @@ flowchart LR
         WF["application/workflow — BatchRunner"]
         DISC["application/discovery"]
         SCHED["application/scheduler — worker plan, CPU budget"]
-        DOM["domain/ — Settings, policies, paths, outcomes, events, text quality"]
+        DOM["domain/ — Settings, policies, paths, outcomes, events, text quality, page language detection"]
         I18N["i18n — EN/DE catalogs"]
     end
     subgraph infra["Infrastructure"]

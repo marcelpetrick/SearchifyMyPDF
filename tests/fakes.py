@@ -33,7 +33,9 @@ class FakeEngine:
         ready: tuple[Reason, str] | None = None,
         writer: Callable[[EngineRequest], None] | None = None,
         quality: TextQuality | None = None,
+        page_languages: tuple[str, ...] = (),
     ) -> None:
+        self.page_languages = page_languages
         self.quality = quality  # what the text cross-check reports (None: no checker)
         self.checked: list[Path] = []
         self.fail = fail
@@ -79,7 +81,7 @@ class FakeEngine:
                 self.writer(request)
             else:
                 shutil.copyfile(request.source, request.output)
-            return EngineResult(True)
+            return EngineResult(True, page_languages=self.page_languages)
         finally:
             with self._lock:
                 self.active -= 1

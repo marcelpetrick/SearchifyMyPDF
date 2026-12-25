@@ -49,7 +49,14 @@ from searchify_pdf.engines.pdf_inspect import (
     has_marker,
     inspect_pdf,
 )
-from searchify_pdf.i18n import language_name, pack_error_text, quality_text, reason_text, tr
+from searchify_pdf.i18n import (
+    language_name,
+    language_report_lines,
+    pack_error_text,
+    quality_text,
+    reason_text,
+    tr,
+)
 from searchify_pdf.platform.app_location import HOME_OVERRIDE
 from searchify_pdf.platform.components import load_inventory
 from searchify_pdf.platform.console import is_terminal
@@ -144,6 +151,13 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--deskew", action=argparse.BooleanOptionalAction, default=None)
     parser.add_argument("--rotate-pages", action=argparse.BooleanOptionalAction, default=None)
     parser.add_argument(
+        "--detect-languages",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="report the language of each recognized page; 'uncertain' is a normal answer "
+        "and recognition always uses --languages (default off)",
+    )
+    parser.add_argument(
         "--non-interactive",
         action="store_true",
         help="never prompt; 'Ask me' policies report 'needs a decision' (exit code 3)",
@@ -217,6 +231,8 @@ def apply_overrides(settings: Settings, args: argparse.Namespace) -> Settings:
         changes["deskew"] = args.deskew
     if args.rotate_pages is not None:
         changes["rotate_pages"] = args.rotate_pages
+    if args.detect_languages is not None:
+        changes["detect_page_languages"] = args.detect_languages
     if args.process_restricted is not None:
         changes["process_restricted_pdfs"] = args.process_restricted
     if args.cross_check is not None:
@@ -376,6 +392,7 @@ def summary_lines(summary: BatchSummary, language: UiLanguage) -> list[str]:
         lines.append(f"  - {omission.path}: {tr(f'reason.{omission.reason.value}', language)}")
     if summary.omissions:
         lines.append(tr("summary.omitted", language, count=len(summary.omissions)))
+    lines += language_report_lines(summary.languages, language)
     lines.append(tr("summary.time", language, seconds=summary.wall_seconds))
     if summary.statistics_error:
         lines.append(tr("summary.stats_error", language, error=summary.statistics_error))
@@ -448,6 +465,8 @@ def run_headless(
             stdout.write(f"[{label}] {target} — {reason}\n")
             for note in result.notes:
                 stdout.write(f"    note: {tr(f'reason.{note.value}', language)}\n")
+            for line in language_report_lines(result.languages, language):
+                stdout.write(f"    {line}\n")
             stdout.flush()
 
     decisions = TerminalDecisions(language, stdin, stdout) if interactive else None

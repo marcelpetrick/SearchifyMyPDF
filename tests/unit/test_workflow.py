@@ -13,6 +13,7 @@ import pytest
 from searchify_pdf.application import workflow
 from searchify_pdf.application.workflow import BatchRunner, NonInteractiveDecisions
 from searchify_pdf.domain.jobs import JobEvent, JobState, Outcome, Reason
+from searchify_pdf.domain.language_detection import NO_LANGUAGES, LanguageReport
 from searchify_pdf.domain.paths import lock_path_for
 from searchify_pdf.domain.settings import (
     ExistingOutputPolicy,
@@ -538,3 +539,28 @@ def test_a_timeout_error_raised_by_the_job_is_not_swallowed() -> None:
     future.set_exception(TimeoutError("from the job"))
     with pytest.raises(TimeoutError, match="from the job"):
         BatchRunner._result_of(future)  # type: ignore[arg-type]
+
+
+def test_page_languages_are_reported_only_when_enabled(tmp_path: Path) -> None:
+    source = synthetic.scanned_pdf(tmp_path / "a.pdf", [["one"], ["two"]])
+    engine = FakeEngine(page_languages=("deu", "fra"))
+    overwrite = ExistingOutputPolicy.OVERWRITE
+    off = BatchRunner(Settings(existing_output_policy=overwrite), engine).run([source])
+    assert off.results[0].languages == NO_LANGUAGES
+    assert not engine.requests[0].detect_languages
+    settings = Settings(existing_output_policy=overwrite, detect_page_languages=True)
+    on = BatchRunner(settings, engine).run([source])
+    assert on.results[0].languages == LanguageReport(("deu", "uncertain"), ("fra",))
+    assert engine.requests[1].detect_languages
+    assert engine.requests[1].languages == ("eng", "deu")  # recognition is not changed
+
+
+def test_pages_without_recognition_are_not_measured(tmp_path: Path) -> None:
+    digital = synthetic.digital_pdf(tmp_path / "digital.pdf")
+    settings = Settings(detect_page_languages=True)
+    kept = BatchRunner(settings, FakeEngine()).run([digital]).results[0]
+    assert kept.outcome is Outcome.PRESERVED
+    assert kept.languages == LanguageReport(("not_measured",))
+    scan = synthetic.scanned_pdf(tmp_path / "scan.pdf")
+    failed = BatchRunner(settings, FakeEngine(fail=Reason.ENGINE_FAILED)).run([scan]).results[0]
+    assert failed.outcome is Outcome.FAILED and failed.languages == NO_LANGUAGES

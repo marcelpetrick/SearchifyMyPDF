@@ -1023,3 +1023,21 @@ def test_gui_decisions_pass_the_quality_to_the_prompt(tmp_path: Path) -> None:
     decisions = GuiDecisions(Bridge(), threading.Event())  # type: ignore[arg-type]
     assert decisions.existing_text(tmp_path / "a.pdf", 1, 2, UNKNOWN) == Decision(Choice.NO)
     assert seen[0]["quality"] is UNKNOWN
+
+
+def test_page_languages_setting_details_and_statistics(qtbot: QtBot, tmp_path: Path) -> None:
+    window = make_window(qtbot, tmp_path, FakeEngine(page_languages=("deu", "spa")))
+    assert not window.detect_box.isChecked()
+    window.detect_box.setChecked(True)
+    window.stats_box.setChecked(True)
+    assert window.save_settings()
+    assert SettingsRepository(tmp_path).load().settings.detect_page_languages
+    window.add_paths([synthetic.scanned_pdf(tmp_path / "a.pdf", [["one"], ["two"]])])
+    run_and_wait(qtbot, window)
+    details = window.table.item(0, 3).text()
+    assert "Page languages: German 1, uncertain 1" in details and "look like Spanish" in details
+    assert "Page languages: German 1, uncertain 1" in window.summary_label.text()
+    statistics = window.stats_view.toPlainText()
+    configured, detected = statistics.split("Detected languages (pages):")
+    assert "English: 1" in configured
+    assert "German: 1" in detected and "uncertain: 1" in detected and "not measured: 0" in detected

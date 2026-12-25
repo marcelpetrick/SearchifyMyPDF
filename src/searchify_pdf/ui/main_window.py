@@ -62,7 +62,15 @@ from searchify_pdf.domain.settings import (
 from searchify_pdf.domain.text_quality import TextQuality
 from searchify_pdf.engines.base import OcrEngine
 from searchify_pdf.engines.default import default_engine
-from searchify_pdf.i18n import language_name, pack_error_text, quality_text, reason_text, tr
+from searchify_pdf.i18n import (
+    language_name,
+    language_report_lines,
+    pack_error_text,
+    page_value_name,
+    quality_text,
+    reason_text,
+    tr,
+)
 from searchify_pdf.platform.components import load_inventory
 from searchify_pdf.platform.desktop import (
     default_data_home,
@@ -317,7 +325,8 @@ class MainWindow(QMainWindow):
         form.addRow("", hint_row)
         self.deskew_box = named(QCheckBox(), "deskew")
         self.rotate_box = named(QCheckBox(), "rotate")
-        for box in (self.deskew_box, self.rotate_box):
+        self.detect_box = named(QCheckBox(), "detectLanguages")
+        for box in (self.deskew_box, self.rotate_box, self.detect_box):
             box.toggled.connect(self._form_changed)
             form.addRow("", box)
         self.text_policy_label = QLabel()
@@ -519,6 +528,7 @@ class MainWindow(QMainWindow):
         self.manage_languages_button.setText(t("button.manage_languages"))
         self.deskew_box.setText(t("settings.deskew"))
         self.rotate_box.setText(t("settings.rotate"))
+        self.detect_box.setText(t("settings.detect_languages"))
         self.text_policy_label.setText(t("settings.existing_text"))
         for policy, radio in self.text_policy_buttons.items():
             radio.setText(t(f"policy.text.{policy.value}"))
@@ -752,6 +762,7 @@ class MainWindow(QMainWindow):
             status = f"{OUTCOME_MARK[result.outcome]} {self.t(f'outcome.{result.outcome.value}')}"
             details = reason_text(result.reason, result.detail, self.lang)
             notes = [self.t(f"reason.{note.value}") for note in result.notes]
+            notes += language_report_lines(result.languages, self.lang)
             if notes:
                 details = " · ".join([details, *notes])
             shown = result.destination or event.source
@@ -800,6 +811,7 @@ class MainWindow(QMainWindow):
             lines.append(self.t("summary.omitted", count=len(summary.omissions)))
             for omission in summary.omissions[:20]:
                 lines.append(f"• {omission.path.name}: {self.t(f'reason.{omission.reason.value}')}")
+        lines += language_report_lines(summary.languages, self.lang)
         lines.append(self.t("summary.time", seconds=summary.wall_seconds))
         if self.queue and not self.running:
             lines.append(self.t("summary.queued", count=len(self.queue)))
@@ -935,6 +947,7 @@ class MainWindow(QMainWindow):
             self._sync_language_boxes(settings.ocr_languages)
             self.deskew_box.setChecked(settings.deskew)
             self.rotate_box.setChecked(settings.rotate_pages)
+            self.detect_box.setChecked(settings.detect_page_languages)
             self.text_policy_buttons[settings.existing_text_policy].setChecked(True)
             self.output_policy_combo.setCurrentIndex(
                 self.output_policy_combo.findData(settings.existing_output_policy.value)
@@ -965,6 +978,7 @@ class MainWindow(QMainWindow):
             ocr_languages=self._ticked_languages(),
             deskew=self.deskew_box.isChecked(),
             rotate_pages=self.rotate_box.isChecked(),
+            detect_page_languages=self.detect_box.isChecked(),
             existing_text_policy=text_policy,
             existing_output_policy=ExistingOutputPolicy(self.output_policy_combo.currentData()),
             output_suffix=self.suffix_edit.text(),
@@ -1155,7 +1169,11 @@ class MainWindow(QMainWindow):
             f"  {language_name(code, self.lang)}: {count}"
             for code, count in sorted(stats.languages.items())
         ]
-        lines.append(t("stats.detected"))
+        lines.append(f"{t('stats.detected')}:")
+        lines += [
+            f"  {page_value_name(value, self.lang)}: {count}"
+            for value, count in sorted(stats.detected_pages.items())
+        ]
         lines.append(f"{t('stats.timing')}:")
         doc = describe(stats.document_seconds)
         page = describe(stats.page_estimate_seconds)

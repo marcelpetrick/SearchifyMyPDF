@@ -75,8 +75,11 @@ uploaded, originals are never modified, and no Python or OCR installation is nee
   Ctrl+Enter, Esc, Ctrl+S), status text never relies on colour alone.
 - **32 more document languages** on request: *Settings → More languages…* downloads a
   language or installs it from a file, see [Document languages](#document-languages).
-- **Optional local statistics** (off by default): counts, configured languages, true
-  medians; per-page time is shown as a labelled estimate.
+- **Page languages** (off by default): reports in which language each recognised page seems
+  to be written, see [Page languages](#page-languages).
+- **Optional local statistics** (off by default): counts, configured languages, detected
+  page languages (counted separately), true medians; per-page time is shown as a
+  labelled estimate.
 - **About & licenses** offline, generated from the real build inputs.
 - **Check for updates** only when you click it (About tab, or `--check-update`): one HTTPS
   request to GitHub's public release API, and if a newer version exists, the download page
@@ -177,6 +180,27 @@ searchify-pdf --cli --languages fra+eng ~/Scans   # use it
   **Korean and Hindi are weak:** a third of the Korean text was lost, and a quarter of the
   Hindi words were damaged. The others have not been tested. See
   [`docs/benchmarks.md`](docs/benchmarks.md#other-scripts-adr-0018).
+
+### Page languages
+
+*Report the language of each page* in the settings, or `--detect-languages`, adds a line such
+as `Page languages: German 12, English 3, uncertain 2` to every document and to the summary.
+
+- Every page is judged on its own, from the words the recognition found on it. *Uncertain*
+  is a normal answer: for invoices, forms, short or rotated pages, pages in two languages,
+  and often for Danish and Norwegian. *Not measured* means the page kept its old text.
+- It is **information only**. Recognition always uses all languages you selected.
+- If pages look like a language that is not installed or not selected, a hint says so. A
+  page in a script the selected languages can't read, such as Russian with German and
+  English, stays *uncertain* without a hint.
+- It can be wrong for a language it does not know that is close to one it does: Galician is
+  reported as Portuguese, Afrikaans as Dutch.
+- The optional statistics use a new file format for it. Existing statistics are kept and
+  upgraded. A release from before this feature can't read the new format: if you go back to
+  one, it starts with empty statistics and replaces the file.
+
+Measurements are in [`docs/benchmarks.md`](docs/benchmarks.md#page-language-detection-adr-0021),
+the reasons in [ADR 0021](docs/adr/0021-page-language-detection.md).
 
 ### Docker (headless CLI)
 

@@ -403,3 +403,22 @@ def test_check_text_without_a_checker_or_password(tmp_path: Path) -> None:
     bad.write_text("nope\n")
     code, out = run(["--check-text", "--password-file", str(bad), str(tmp_path / "locked.pdf")])
     assert code == cli.EXIT_OK and "password" in out.lower()
+
+
+def test_detect_languages_option_reports_pages(tmp_path: Path) -> None:
+    source = synthetic.scanned_pdf(tmp_path / "a.pdf")
+    out = io.StringIO()
+    code = cli.main(
+        ["--cli", "--detect-languages", str(source)],
+        stdin=io.StringIO(),
+        stdout=out,
+        engine_factory=lambda: FakeEngine(page_languages=("fra",)),
+    )
+    assert code == 0
+    # once for the document, once in the summary
+    assert out.getvalue().count("Page languages: uncertain 1") == 2
+    assert "look like French" in out.getvalue()
+    parse = cli.build_parser().parse_args
+    enabled = Settings(detect_page_languages=True)
+    assert cli.apply_overrides(enabled, parse(["--no-detect-languages"])) == Settings()
+    assert cli.apply_overrides(enabled, parse([])) == enabled

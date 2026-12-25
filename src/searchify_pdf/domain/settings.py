@@ -92,6 +92,9 @@ class Settings:
     # A drop launch (files/folders handed over by the OS) works in the background unless
     # this is enabled; only questions and problems are shown. Double-click opens the window.
     show_window_on_drop: bool = False
+    # Report the language of every recognised page (#4, ADR 0021). Recognition itself
+    # always uses the configured languages.
+    detect_page_languages: bool = False
 
     def __post_init__(self) -> None:
         validate(self)
@@ -131,6 +134,7 @@ class Settings:
             "process_restricted_pdfs": self.process_restricted_pdfs,
             "cross_check_existing_text": self.cross_check_existing_text,
             "show_window_on_drop": self.show_window_on_drop,
+            "detect_page_languages": self.detect_page_languages,
         }
 
 
@@ -160,6 +164,7 @@ def validate(settings: Settings) -> None:
         settings.process_restricted_pdfs,
         settings.cross_check_existing_text,
         settings.show_window_on_drop,
+        settings.detect_page_languages,
     ):
         if not isinstance(flag, bool):
             raise SettingsError("flag_invalid", repr(flag))

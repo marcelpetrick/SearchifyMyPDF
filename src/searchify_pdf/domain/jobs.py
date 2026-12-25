@@ -9,6 +9,8 @@ import enum
 from collections import Counter
 from pathlib import Path
 
+from searchify_pdf.domain.language_detection import NO_LANGUAGES, LanguageReport, merge_reports
+
 
 class JobState(enum.StrEnum):
     DISCOVERED = "discovered"
@@ -92,6 +94,7 @@ class JobResult:
     queue_seconds: float = 0.0
     pages: PageCounts = PageCounts()
     notes: tuple[Reason, ...] = ()
+    languages: LanguageReport = NO_LANGUAGES
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -128,6 +131,11 @@ class BatchSummary:
     def counts(self) -> dict[Outcome, int]:
         counter = Counter(result.outcome for result in self.results)
         return {outcome: counter.get(outcome, 0) for outcome in Outcome}
+
+    @property
+    def languages(self) -> LanguageReport:
+        """The page languages of all documents together."""
+        return merge_reports(result.languages for result in self.results)
 
     @property
     def succeeded(self) -> bool:

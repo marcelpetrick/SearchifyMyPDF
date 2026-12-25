@@ -19,6 +19,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import IO, Any, cast
 
+from searchify_pdf.engines import page_languages
 from searchify_pdf.engines.pillow_guard import block_image_math
 
 WORKER_FLAG = "--searchify-engine-worker"
@@ -45,6 +46,8 @@ def build_kwargs(request: dict[str, Any]) -> dict[str, Any]:
     else:
         kwargs["skip_text"] = True
         kwargs["deskew"] = bool(request.get("deskew", False))
+    if request.get("detect_languages", False):
+        kwargs["sidecar"] = Path(tempfile.gettempdir()) / page_languages.SIDECAR
     return kwargs
 
 
@@ -149,7 +152,10 @@ def main(argv: list[str], *, plugins: Sequence[str] = (), ocr_engine: str = "aut
 
     try:
         with output:
-            return int(ocrmypdf.ocr(**kwargs))
+            code = int(ocrmypdf.ocr(**kwargs))
+        if "sidecar" in kwargs:
+            page_languages.record(kwargs["sidecar"].parent)
+        return code
     except ExitCodeException as exc:
         print(f"{type(exc).__name__}: {exc}", file=sys.stderr)
         return int(exc.exit_code)

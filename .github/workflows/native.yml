@@ -93,7 +93,8 @@ jobs:
           uv run pytest -m "ocr and not e2e" -q -rA -p no:cacheprovider \
               tests/unit/test_containment.py tests/integration/test_engine_ocr.py \
               tests/integration/test_workflow_ocr.py \
-              tests/integration/test_language_packs_ocr.py || failed=1
+              tests/integration/test_language_packs_ocr.py \
+              tests/integration/test_page_languages.py || failed=1
           grep "OCR worker: sandbox: appcontainer" sandbox-status.txt || failed=1
           grep "PDF service: sandbox: appcontainer" sandbox-status.txt || failed=1
           exit "${failed}"

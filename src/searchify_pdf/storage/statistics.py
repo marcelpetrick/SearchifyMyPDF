@@ -14,11 +14,14 @@
 * OCRmyPDF does not expose per-page timings. The per-page figure is an explicitly
   labelled *estimate* (document duration ÷ OCR-processed pages); it is never shown as
   a measured value. Parallel page work means such sums can exceed wall time.
-* Language detection is not performed; detected language is reported as "not measured".
+* Configured languages are counted per document. Detected languages are counted per page,
+  separately, and only when the page language detection (#4, off by default) ran. Pages it
+  could not decide are ``uncertain``, all others ``not_measured``.
 """
 
 from __future__ import annotations
 
+import collections
 import dataclasses
 import json
 import statistics as pystats
@@ -28,10 +31,11 @@ from pathlib import Path
 from typing import Any
 
 from searchify_pdf.domain.jobs import BatchSummary, Outcome
+from searchify_pdf.domain.language_detection import NOT_MEASURED
 from searchify_pdf.storage.atomic import atomic_write_bytes, classify_os_error
 
 STATS_FILE_NAME = "searchify-pdf.statistics.json"
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 MAX_SAMPLES = 100_000
 MAX_BATCH_IDS = 1000
 PAGE_FIELDS = ("inspected", "ocr_processed", "preserved", "skipped", "failed")
@@ -65,6 +69,7 @@ class Statistics:
     outcomes: dict[str, int] = dataclasses.field(default_factory=dict)
     pages: dict[str, int] = dataclasses.field(default_factory=dict)
     languages: dict[str, int] = dataclasses.field(default_factory=dict)
+    detected_pages: dict[str, int] = dataclasses.field(default_factory=dict)
     document_seconds: tuple[float, ...] = ()
     page_estimate_seconds: tuple[float, ...] = ()
     queue_seconds: tuple[float, ...] = ()
@@ -89,14 +94,23 @@ class Statistics:
 
     @classmethod
     def from_json(cls, data: object) -> Statistics:
-        if not isinstance(data, dict) or data.get("schema_version") != SCHEMA_VERSION:
+        version = data.get("schema_version") if isinstance(data, dict) else None
+        if not isinstance(data, dict) or type(version) is not int or version < 1:
             raise StatisticsError("schema_invalid")
+        if version > SCHEMA_VERSION:
+            raise StatisticsError("schema_too_new", str(version))
         try:
+            if version == 1:  # before page language detection: nothing was measured
+                inspected = int(dict(data.get("pages", {})).get("inspected", 0))
+                detected = {NOT_MEASURED: inspected}
+            else:
+                detected = dict(data.get("detected_pages", {}))
             return cls(
                 attempted=int(data.get("attempted", 0)),
                 outcomes={str(k): int(v) for k, v in dict(data.get("outcomes", {})).items()},
                 pages={str(k): int(v) for k, v in dict(data.get("pages", {})).items()},
                 languages={str(k): int(v) for k, v in dict(data.get("languages", {})).items()},
+                detected_pages={str(k): int(v) for k, v in detected.items()},
                 document_seconds=tuple(float(v) for v in data.get("document_seconds", [])),
                 page_estimate_seconds=tuple(
                     float(v) for v in data.get("page_estimate_seconds", [])
@@ -122,6 +136,7 @@ def record(
     outcomes = dict(stats.outcomes)
     pages = dict(stats.pages)
     langs = dict(stats.languages)
+    detected = collections.Counter(stats.detected_pages)
     docs, per_page, queues = (
         list(stats.document_seconds),
         list(stats.page_estimate_seconds),
@@ -133,6 +148,9 @@ def record(
             pages[field] = pages.get(field, 0) + int(getattr(result.pages, field))
         for lang in languages:
             langs[lang] = langs.get(lang, 0) + 1
+        measured = [value for value in result.languages.pages if value != NOT_MEASURED]
+        detected.update(measured)
+        detected[NOT_MEASURED] += max(0, result.pages.inspected - len(measured))
         if result.outcome in TIMED_OUTCOMES:
             docs.append(result.duration_seconds)
             queues.append(result.queue_seconds)
@@ -143,6 +161,7 @@ def record(
         outcomes=outcomes,
         pages=pages,
         languages=langs,
+        detected_pages=dict(detected),
         document_seconds=_cap(docs),
         page_estimate_seconds=_cap(per_page),
         queue_seconds=_cap(queues),

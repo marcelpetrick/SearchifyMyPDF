@@ -186,3 +186,59 @@ runtime or has no clear model licence, and none was installed:
 [2]: https://pypi.org/project/rapidocr/
 [3]: https://pypi.org/project/onnxruntime/
 [4]: https://github.com/RapidAI/RapidOCR
+
+## Page language detection (ADR 0021)
+
+Reproduce with `scripts/evaluate_language_detection.py --packs FOLDER` (a folder with the
+tessdata_fast 4.1.0 files of all 34 languages). Measured 2026-12-25 on Linux x86-64, Python
+3.14.10, Tesseract 5.5.5, one thread per Tesseract, 8 pages at a time, 200 dpi. The texts are
+`tests/detection_texts.py`; the thresholds were chosen on other texts
+(`tests/detection_development.py`) and not changed afterwards. "Right" includes answering
+*uncertain* where no language is the right answer.
+
+| Pages (right / abstained / wrong) | Count | Function words | Letter trigrams |
+| --- | --- | --- | --- |
+| 27 languages, own model | 27 | 25 / 2 / 0 | 23 / 4 / 0 |
+| Skewed, noisy, blurred, low contrast (8 languages each) | 32 | 32 / 0 / 0 | 24 / 8 / 0 |
+| Pages of a document in 4 languages, all 4 configured | 4 | 4 / 0 / 0 | 3 / 1 / 0 |
+| Latin script, read with German + English only | 20 | 15 / 5 / 0 | 15 / 5 / 0 |
+| Cyrillic and Greek, read with German + English only | 5 | 0 / 5 / 0 | 0 / 4 / 1 |
+| Script samples (Arabic, Hebrew, Hindi, CJK, …), own model | 9 | 7 / 2 / 0 | 7 / 2 / 0 |
+| Rotated by 90° or 180°, not corrected | 16 | 2 / 14 / 0 | 0 / 12 / 4 |
+| First 8 words only | 8 | 0 / 8 / 0 | 0 / 8 / 0 |
+| Invoices with hardly any sentences | 4 | 0 / 4 / 0 | 1 / 1 / 2 |
+| Blank, noisy blank, German and English on one page | 3 | 3 / 0 / 0 | 3 / 0 / 0 |
+| Languages without a profile | 6 | 4 / 0 / **2** | 4 / 0 / 2 |
+| Real scans 1929–1967 | 8 | 6 / 2 / 0 | 3 / 5 / 0 |
+| **All** | 142 | **98 / 42 / 2** | 83 / 50 / 9 |
+
+The two wrong answers are Galician → Portuguese and Afrikaans → Dutch.
+
+| Method | Extra time, relative to recognising the page (median) |
+| --- | --- |
+| Function words | 0.0005 |
+| Script detection (OSD) | 1.7 |
+| One recognition per candidate, 8 candidates | 7.6 |
+
+- **Highest Tesseract confidence** was right on 7 of 8 clean pages and took French for Dutch.
+- **OSD** named the right script on every page with text except one real scan (Fraktur
+  instead of Latin), but cannot tell languages apart. Its own confidence was as low as 0.5
+  for right answers.
+- The letter trigrams come from the word lists inside the packs, which have no frequencies;
+  trigrams from a corpus could do better.
+
+**Would using the result improve recognition?** Word accuracy on 24 pages in German,
+English, French and Polish (clean, short and with four scanner defects):
+
+| Languages given to Tesseract | Mean | Lowest page |
+| --- | --- | --- |
+| All four as configured | 96.3 % | 47.6 % |
+| Detected language first, then the others | 96.9 % | 47.6 % |
+| Detected language only | 96.6 % | 47.6 % |
+
+The results differ on 8 of the 24 pages, by a few words and in both directions, and every
+page would have to be recognised twice. That does not justify changing recognition.
+
+Limits: 142 pages, few texts per language, two related fonts for most of them, texts not
+proofread by native speakers. The figures compare methods; they are not accuracy rates for
+everyday documents.

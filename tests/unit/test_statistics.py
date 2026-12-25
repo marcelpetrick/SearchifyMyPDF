@@ -88,7 +88,7 @@ def test_json_roundtrip_has_no_paths_or_text(tmp_path: Path) -> None:
     assert "secret" not in raw and "contract" not in raw
     loaded = repo.load()
     assert loaded.document_seconds == (2.0,)
-    assert json.loads(raw)["schema_version"] == 1
+    assert json.loads(raw)["schema_version"] == 2
     repo.reset()
     assert not (tmp_path / STATS_FILE_NAME).exists()
     repo.reset()  # idempotent

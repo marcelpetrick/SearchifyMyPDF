@@ -96,6 +96,7 @@ def test_to_json_is_complete_and_exact() -> None:
         "process_restricted_pdfs": False,
         "cross_check_existing_text": True,
         "show_window_on_drop": False,
+        "detect_page_languages": False,
     }
     assert migrate({"schema_version": 1})["schema_version"] == SCHEMA_VERSION
     assert migrate({})["previous_suffixes"] == []
@@ -118,13 +119,13 @@ def test_statistics_roundtrip_is_lossless(tmp_path: Path) -> None:
     )
     data = stats.to_json()
     assert data["document_seconds"] == [1.2346, 2.0]
-    assert data["batch_ids"] == ["a", "b"] and data["schema_version"] == 1
+    assert data["batch_ids"] == ["a", "b"] and data["schema_version"] == 2
     back = Statistics.from_json(json.loads(json.dumps(data)))
     assert back.attempted == 5 and back.outcomes == stats.outcomes and back.pages == stats.pages
     assert back.languages == stats.languages and back.page_estimate_seconds == (0.5,)
     assert back.queue_seconds == (0.1, 0.2) and back.batch_wall_seconds == (3.0,)
     assert back.batch_ids == ("a", "b") and back.document_seconds == (1.2346, 2.0)
-    assert Statistics.from_json({"schema_version": 1}) == Statistics()
+    assert Statistics.from_json({"schema_version": 2}) == Statistics()
     repo = StatisticsRepository(tmp_path)
     repo.save(stats)
     assert repo.path == tmp_path / STATS_FILE_NAME
@@ -133,7 +134,7 @@ def test_statistics_roundtrip_is_lossless(tmp_path: Path) -> None:
 
 def test_statistics_error_codes(tmp_path: Path) -> None:
     with pytest.raises(StatisticsError) as info:
-        Statistics.from_json({"schema_version": 2})
+        Statistics.from_json({"schema_version": 0})
     assert info.value.code == "schema_invalid"
     with pytest.raises(StatisticsError) as info:
         Statistics.from_json({"schema_version": 1, "document_seconds": ["x"]})

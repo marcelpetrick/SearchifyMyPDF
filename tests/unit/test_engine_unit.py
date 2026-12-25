@@ -5,6 +5,7 @@ import os
 import signal
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from pathlib import Path
@@ -13,7 +14,7 @@ import psutil
 import pytest
 
 from searchify_pdf.domain.jobs import Reason
-from searchify_pdf.engines import ocrmypdf_engine, worker
+from searchify_pdf.engines import ocrmypdf_engine, page_languages, worker
 from searchify_pdf.engines.base import EngineRequest, OcrMode
 from searchify_pdf.engines.language_data import BaseData
 from searchify_pdf.engines.ocrmypdf_engine import (
@@ -45,6 +46,7 @@ def test_build_kwargs_modes() -> None:
     assert preserve["output_type"] == "pdf" and preserve["language"] == ["eng", "deu"]
     assert preserve["use_threads"] is True
     assert "redo_ocr" not in preserve and "force_ocr" not in preserve
+    assert "sidecar" not in preserve  # page languages are only measured on request
     redo = worker.build_kwargs({**base, "mode": "redo_ocr"})
     assert redo["redo_ocr"] and "deskew" not in redo and "force_ocr" not in redo
 
@@ -119,6 +121,37 @@ def test_worker_uses_the_engine_of_its_caller_not_of_the_request(
     assert worker.main([req], plugins=("no_such_plugin",)) == worker.MISSING_DEPENDENCY
     assert "no_such_plugin" in capsys.readouterr().err
     assert len(calls) == 2 and not out.exists()  # stopped before anything was written
+
+
+def test_worker_judges_page_languages_on_request(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    import ocrmypdf
+
+    monkeypatch.setattr(worker, "confine", lambda source: None)
+    monkeypatch.setattr(tempfile, "gettempdir", lambda: str(tmp_path))
+
+    def ocr(**kwargs: object) -> int:
+        assert kwargs["sidecar"] == tmp_path / page_languages.SIDECAR
+        Path(str(kwargs["sidecar"])).write_text("\f", encoding="utf-8")
+        return 0
+
+    monkeypatch.setattr(ocrmypdf, "ocr", ocr)
+    request = {"source": "a", "output": str(tmp_path / "b"), "languages": ["eng"]}
+    request |= {"mode": "preserve_text", "detect_languages": True}
+    assert worker.main([json.dumps(request)]) == 0
+    assert page_languages.read_result(tmp_path) == ("uncertain", "uncertain")
+
+
+def test_engine_returns_page_languages_only_on_request(tmp_path: Path) -> None:
+    script = (
+        "import os, pathlib; pathlib.Path(os.environ['TMPDIR'],"
+        f" {page_languages.RESULT!r}).write_text('[\"deu\"]')"
+    )
+    engine = _fake(script)
+    wanted = engine.run(_request(tmp_path, detect_languages=True), threading.Event())
+    assert wanted.ok and wanted.page_languages == ("deu",)
+    assert engine.run(_request(tmp_path), threading.Event()).page_languages == ()
 
 
 def test_worker_reports_an_output_it_cannot_open(

@@ -35,6 +35,7 @@ class EngineRequest:
     rotate_pages: bool = False
     page_jobs: int = 1
     timeout_seconds: float = 1800.0
+    detect_languages: bool = False  # also judge the language of every recognised page (#4)
 
 
 @dataclasses.dataclass(frozen=True, slots=True)
@@ -43,6 +44,7 @@ class EngineResult:
     reason: Reason = Reason.OK
     detail: str = ""
     notes: tuple[Reason, ...] = ()
+    page_languages: tuple[str, ...] = ()  # untrusted, see domain/language_detection.py
 
 
 @dataclasses.dataclass(frozen=True, slots=True)

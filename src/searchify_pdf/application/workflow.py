@@ -37,6 +37,7 @@ from searchify_pdf.domain.jobs import (
     PageCounts,
     Reason,
 )
+from searchify_pdf.domain.language_detection import NO_LANGUAGES, LanguageReport, build_report
 from searchify_pdf.domain.paths import lock_path_for
 from searchify_pdf.domain.settings import ExistingOutputPolicy, ExistingTextPolicy, Settings
 from searchify_pdf.domain.text_quality import TextQuality, Verdict
@@ -177,6 +178,9 @@ class BatchRunner:
             engine.text_checker(settings.ocr_languages)
             if settings.cross_check_existing_text
             else None
+        )
+        self.installed_languages = (
+            engine.capabilities().available_languages if settings.detect_page_languages else ()
         )
 
     # -- public -------------------------------------------------------------------------
@@ -396,6 +400,7 @@ class BatchRunner:
             *,
             pages: PageCounts = NO_PAGES,
             notes: tuple[Reason, ...] = (),
+            languages: LanguageReport = NO_LANGUAGES,
         ) -> JobResult:
             return self._finish(
                 plan.job_id,
@@ -407,6 +412,7 @@ class BatchRunner:
                 queue=queue_seconds,
                 pages=pages,
                 notes=plan.notes + notes,
+                languages=languages,
             )
 
         if self.cancel.is_set():
@@ -422,6 +428,7 @@ class BatchRunner:
         remove_stale_staging(candidate.destination)
         staging = new_staging_path(candidate.destination)
         engine_notes: tuple[Reason, ...] = ()
+        page_languages: tuple[str, ...] = ()
         protection = info.protection
         # Decrypted content never goes beside the original: protected documents are
         # unlocked into a private (0700) temporary folder that is always removed.
@@ -443,9 +450,11 @@ class BatchRunner:
                     rotate_pages=self.settings.rotate_pages,
                     page_jobs=self.plan.page_jobs if self.plan else 1,
                     timeout_seconds=float(self.settings.timeout_seconds),
+                    detect_languages=self.settings.detect_page_languages,
                 )
                 result = self.engine.run(request, self.cancel)
                 engine_notes = result.notes
+                page_languages = result.page_languages
                 if not result.ok:
                     outcome = (
                         Outcome.CANCELLED if result.reason is Reason.CANCELLED else Outcome.FAILED
@@ -476,9 +485,22 @@ class BatchRunner:
             if workdir is not None:
                 shutil.rmtree(workdir, ignore_errors=True)
             lock.release()
+        report = self._language_report(page_languages, info.page_count)
         if plan.mode is None:
-            return done(Outcome.PRESERVED, Reason.ALL_PAGES_HAVE_TEXT, pages=pages)
-        return done(Outcome.CONVERTED, Reason.OK, pages=pages, notes=engine_notes)
+            return done(
+                Outcome.PRESERVED, Reason.ALL_PAGES_HAVE_TEXT, pages=pages, languages=report
+            )
+        return done(Outcome.CONVERTED, Reason.OK, pages=pages, notes=engine_notes, languages=report)
+
+    def _language_report(self, values: Sequence[str], page_count: int) -> LanguageReport:
+        if not self.settings.detect_page_languages:
+            return NO_LANGUAGES
+        return build_report(
+            values,
+            page_count,
+            installed=self.installed_languages,
+            configured=self.settings.ocr_languages,
+        )
 
     @staticmethod
     def _page_counts(plan: _Plan) -> PageCounts:
@@ -512,6 +534,7 @@ class BatchRunner:
         queue: float = 0.0,
         pages: PageCounts = NO_PAGES,
         notes: tuple[Reason, ...] = (),
+        languages: LanguageReport = NO_LANGUAGES,
     ) -> JobResult:
         written = outcome in {Outcome.CONVERTED, Outcome.PRESERVED}
         result = JobResult(
@@ -525,6 +548,7 @@ class BatchRunner:
             queue,
             pages,
             notes,
+            languages,
         )
         self._emit(job_id, candidate.source, JobState.FINISHED, result)
         return result
