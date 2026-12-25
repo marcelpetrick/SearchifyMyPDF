@@ -205,6 +205,7 @@ def test_a_link_that_points_to_itself_does_not_stop_every_worker(
     found = sandbox.runtime_read_dirs(env, Path("/nonexistent-home"))
     assert (tmp_path / "good").resolve() in found  # the entries after it still count
     assert tmp_path / "loop" not in found
+    assert tmp_path.resolve() not in found  # nor the folder that holds the broken entry
 
 
 def test_runtime_read_dirs_include_the_bundle(

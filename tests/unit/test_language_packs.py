@@ -286,6 +286,7 @@ def test_adopt_takes_every_intact_pack_along(store: LanguagePackStore, tmp_path:
         store.install(code, MODELS[code])
     store.path("ell").write_bytes(b"damaged")
     target = LanguagePackStore(tmp_path / "profile", store.catalog)
+    target.install("chi_sim", MODELS["chi_sim"])  # one that is already there comes first
     error = error_of(lambda: target.adopt(store))
     assert (error.code, error.detail) == ("checksum_mismatch", "ell")
     assert target.installed() == ("chi_sim", "fra")

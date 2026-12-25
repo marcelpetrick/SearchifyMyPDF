@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.33.20 — 2026-12-25
+
+- fix(sandbox): a broken PATH entry no longer opens the folder that holds it to the parsers
+
 ## 0.33.19 — 2026-12-25
 
 - docs(owner): the release notes must change once the builds are signed (#12)

@@ -303,8 +303,8 @@ def runtime_read_dirs(env: Mapping[str, str] | None = None, home: Path | None = 
         for entry in env.get(name, "").split(os.pathsep):
             if entry and Path(entry).is_absolute():
                 resolved = _resolved(Path(entry))
-                if resolved is None:
-                    continue
+                if resolved is None or not _is_dir(resolved):
+                    continue  # a broken entry must not open the folder that holds it
                 candidates.append(resolved)
                 if not _contains(home, resolved.parent):  # /opt/x/bin → /opt/x, never ~/.local
                     candidates.append(resolved.parent)
