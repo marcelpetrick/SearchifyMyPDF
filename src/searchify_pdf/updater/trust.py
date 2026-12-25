@@ -22,6 +22,7 @@ _PLATFORMS = {
     ("Linux", "x86_64"): "linux-x86_64",
     ("Windows", "amd64"): "windows-x86_64.exe",
     ("Darwin", "arm64"): "macos-arm64",
+    ("Darwin", "x86_64"): "macos-x86_64",  # optional build: may be NOT_IN_RELEASE
 }
 
 

@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.33.14 — 2026-12-25
+
+- fix(updater): Intel Macs find their own build in a release
+
 ## 0.33.13 — 2026-12-25
 
 - fix(sandbox): a link on PATH that points to itself no longer stops every document

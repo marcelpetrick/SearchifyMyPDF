@@ -45,7 +45,8 @@ def test_every_built_in_key_is_valid() -> None:
         ("Windows", "AMD64", "searchify-pdf-1.2.3-windows-x86_64.exe"),
         ("Darwin", "arm64", "searchify-pdf-1.2.3-macos-arm64"),
         ("Linux", "aarch64", None),
-        ("Darwin", "x86_64", None),
+        ("Darwin", "x86_64", "searchify-pdf-1.2.3-macos-x86_64"),
+        ("Darwin", "ppc64", None),
         ("FreeBSD", "x86_64", None),
     ],
 )
