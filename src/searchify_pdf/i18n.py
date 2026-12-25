@@ -198,6 +198,9 @@ MESSAGES: dict[str, dict[UiLanguage, str]] = {
     "column.details": {EN: "Details", DE: "Details"},
     "dialog.pick_files": {EN: "Choose PDFs", DE: "PDFs auswählen"},
     "dialog.pick_folder": {EN: "Choose a folder", DE: "Ordner auswählen"},
+    "sandbox.worker": {EN: "OCR worker: {layer}", DE: "OCR-Prozess: {layer}"},
+    "sandbox.service": {EN: "PDF service: {layer}", DE: "PDF-Dienst: {layer}"},
+    "sandbox.note": {EN: "Reason: {note}", DE: "Grund: {note}"},
     "progress.idle": {EN: "Ready.", DE: "Bereit."},
     "progress.running": {
         EN: "{done} of {total} done · {workers} at a time",

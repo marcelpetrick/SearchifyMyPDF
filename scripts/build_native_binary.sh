@@ -19,7 +19,11 @@
 #   4. --check-text rates a correct OCR layer good and a garbled one poor (ADR 0013),
 #   5. --store-settings-in-profile writes to this platform's profile folder and the
 #      next run uses those settings (ADR 0012),
-#   6. --check-update reaches GitHub over TLS with the OS certificate store (ADR 0014).
+#   6. --check-update reaches GitHub over TLS with the OS certificate store (ADR 0014),
+#   7. a batch of three documents with two workers, in a folder with umlauts, runs in the
+#      sandbox layer of this platform, as each worker reports it (ADR 0016),
+#   8. --sandbox-status shows which sandbox layer the parsers run in (ADR 0016); on
+#      Windows anything but the AppContainer fails the build.
 # Writes OUT_DIR/searchify-pdf-VERSION-<os>-<arch>[.exe] plus .components.json and .sha256;
 # on macOS also the same application as a bundle, OUT_DIR/searchify-pdf-VERSION-<os>-<arch>.app.zip.
 # tests/native checks the built files through the Windows shell, the console and Finder's
@@ -87,6 +91,9 @@ SMOKE="${WORK}/smoke"
 mkdir -p "${SMOKE}/app" "${SMOKE}/docs"
 cp "${BINARY}" "${SMOKE}/app/"
 APP="${SMOKE}/app/${NAME}${EXT}"
+# Shown first and checked last (8), so the log has it even if another smoke test fails.
+PATH="${SMOKE_PATH}" "${APP}" --sandbox-status 2>&1 | tee "${SMOKE}/sandbox.txt" \
+    || echo "sandbox status failed; checked again at the end"
 PATH="${SMOKE_PATH}" "${APP}" --version | tee "${SMOKE}/version.txt"
 grep -q "${VERSION}" "${SMOKE}/version.txt"
 PATH="${SMOKE_PATH}" "${APP}" --licenses | grep -i "tesseract"
@@ -146,4 +153,48 @@ if ! PATH="${SMOKE_PATH}" "${APP}" --check-update | tee "${SMOKE}/update.txt"; t
     echo "update check rate-limited; TLS handshake succeeded"
 fi
 grep -Eq "is the latest version|is available|HTTP Error (403|429)" "${SMOKE}/update.txt"
+
+# 7. The layer a real batch used. Each worker takes it from its own token and the
+#    application logs it with the worker's end; two must have run at the same time.
+if [[ "${PLATFORM}" == windows-* ]]; then LAYER="appcontainer"; else LAYER="seatbelt"; fi
+uv run --no-sync python -c "
+import sys; sys.path.insert(0, '.')
+from pathlib import Path
+from tests import synthetic
+folder = Path(sys.argv[1]) / 'Vertr\u00e4ge' / 'Kunde \u00c4 \u00d6'
+folder.mkdir(parents=True)
+for name in ('Rechnung \u00fc.pdf', 'zwei.pdf', 'drei.pdf'):
+    synthetic.scanned_pdf(folder / name, (synthetic.GERMAN_LINES,))
+" "${SMOKE}/batch"
+batch_status=0
+PATH="${SMOKE_PATH}" SEARCHIFY_PDF_LOG=info "${APP}" --cli --non-interactive --jobs 2 \
+    "${SMOKE}/batch" 2>&1 | tr -d '\r' | tee "${SMOKE}/batch.txt" || batch_status=$?
+uv run --no-sync python -c "
+import sys; sys.path.insert(0, '.')
+from pathlib import Path
+from tests.textutil import all_text, contains_words
+copies = sorted(Path(sys.argv[1]).rglob('*_searchable.pdf'))
+assert len(copies) == 3, copies
+for copy in copies:
+    assert contains_words(all_text(copy), ['Rechnung', 'Vertrag']), ascii(copy)
+" "${SMOKE}/batch"
+test "${batch_status}" -eq 0
+test "$(grep -c "OCR worker .* ended with 0: sandbox: ${LAYER}" "${SMOKE}/batch.txt")" -eq 3
+test "$(grep -c "OCR worker .* ended" "${SMOKE}/batch.txt")" -eq 3  # and none in another layer
+awk '/OCR worker .* started/ { if (++now > most) most = now }
+     /OCR worker .* ended/ { now-- }
+     END { print "workers at the same time: " most; exit most != 2 }' "${SMOKE}/batch.txt"
+if [[ "${PLATFORM}" == windows-* ]]; then
+    grep -q "PDF service started in appcontainer" "${SMOKE}/batch.txt"
+    test "$(grep -c "PDF service started in no container" "${SMOKE}/batch.txt")" -eq 0
+fi
+
+# 8. The sandbox status from the start: layer of the packaged parsers, what they could do
+#    and what was refused.
+grep -q "OCR worker: sandbox: ${LAYER}" "${SMOKE}/sandbox.txt"
+grep -q "PDF service: sandbox: ${LAYER}" "${SMOKE}/sandbox.txt"
+grep -q "read other file: PermissionError" "${SMOKE}/sandbox.txt"
+grep -q "  languages: ok" "${SMOKE}/sandbox.txt"
+grep -q "  ocr: ok" "${SMOKE}/sandbox.txt"
+grep -q "  connection from the worker: none arrived" "${SMOKE}/sandbox.txt"
 echo "native build ${NAME}${EXT}: smoke tests passed"

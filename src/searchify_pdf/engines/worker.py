@@ -17,7 +17,7 @@ import sys
 import tempfile
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Any
+from typing import IO, Any, cast
 
 from searchify_pdf.engines.pillow_guard import block_image_math
 
@@ -60,13 +60,13 @@ def _coverage_data_dirs() -> list[Path]:
     return [Path(current.config.data_file).resolve().parent]
 
 
-def confine(source: Path) -> None:
+def confine(*sources: Path) -> str:
     """Sandbox this worker before it parses anything (#13, ADR 0016).
 
     Writable: only the private temporary folder the engine gave this worker
     (``TMPDIR``); the output is written through a handle opened before (see
     :func:`main`). Readable on top of that: the runtime
-    (:func:`sandbox.runtime_read_dirs`) and the source.
+    (:func:`sandbox.runtime_read_dirs`) and the sources. Returns what is active.
     """
     from searchify_pdf.engines import sandbox
 
@@ -78,10 +78,22 @@ def confine(source: Path) -> None:
     report = sandbox.apply(
         writable,
         [Path(os.devnull)],
-        readable_dirs=sandbox.runtime_read_dirs(),
-        readable_files=[source],
+        readable_dirs=sandbox.child_read_dirs(),
+        readable_files=list(sources),
     )
+    if report.container:
+        sandbox.adapt_to_container()
     print(report.describe(), file=sys.stderr, flush=True)
+    return report.describe()
+
+
+def open_inherited(handle: int, mode: str) -> IO[bytes]:
+    """A file the application opened and passed on: a handle on Windows, else a descriptor."""
+    if os.name == "nt":
+        flags = os.O_RDONLY if mode == "rb" else os.O_RDWR
+        flags |= getattr(os, "O_BINARY", 0)
+        handle = importlib.import_module("msvcrt").open_osfhandle(handle, flags)
+    return cast(IO[bytes], os.fdopen(handle, mode))
 
 
 def main(argv: list[str], *, plugins: Sequence[str] = (), ocr_engine: str = "auto") -> int:
@@ -97,9 +109,14 @@ def main(argv: list[str], *, plugins: Sequence[str] = (), ocr_engine: str = "aut
         return 1
     try:
         request = json.loads(argv[0])
+        if "preflight" in request:
+            from searchify_pdf.engines import preflight
+
+            return preflight.run(request["preflight"], confine)
         for key in ("source", "output"):  # the sandboxed worker runs in its temp folder
             request[key] = str(Path(request[key]).absolute())
         kwargs = build_kwargs(request)
+        handles = [int(handle) for handle in request.get("handles", [])]
     except (ValueError, KeyError, TypeError) as exc:
         print(f"invalid worker request: {exc}", file=sys.stderr)
         return 1
@@ -113,12 +130,20 @@ def main(argv: list[str], *, plugins: Sequence[str] = (), ocr_engine: str = "aut
         # Opened before the sandbox: OCRmyPDF writes through this handle, so the worker
         # needs no rights on the destination folder (on Windows, OCRmyPDF would otherwise
         # try to create a temporary file beside the output there).
-        output = Path(request["output"]).open("w+b")  # noqa: SIM115 - closed after OCR
+        # In an AppContainer not even that is allowed: there the application passes on both
+        # files as open handles.
+        if handles:
+            source_handle, output_handle = handles
+            source = open_inherited(source_handle, "rb")
+            kwargs["input_file_or_options"] = source
+            output = open_inherited(output_handle, "w+b")
+        else:
+            output = Path(request["output"]).open("w+b")  # noqa: SIM115 - closed after OCR
     except OSError as exc:
         print(f"cannot open the output: {exc}", file=sys.stderr)
         return PERMISSION_ERROR
     kwargs.update(output_file=output, ocr_engine=ocr_engine, plugins=list(plugins))
-    confine(Path(request["source"]))
+    confine(*([] if handles else [Path(request["source"])]))
     import ocrmypdf
     from ocrmypdf.exceptions import ExitCodeException
 

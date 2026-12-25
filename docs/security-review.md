@@ -22,7 +22,7 @@ rows 18–21 the self-update and row 22 the language packs added since then.
 | 13 | Release tampering | Rebuilt or swapped binaries | Release promotes the tested artifacts and verifies `SHA256SUMS` again after download. Manual runs create a draft by default. Docker images include provenance and an SBOM. | `.github/workflows/release.yml`, `docker.yml` |
 | 14 | Docker | Container running as root on host files | Runs as uid 1000, no network needed (`--network none` in smoke test) | `scripts/docker_smoke.sh` |
 | 15 | Update check | Unwanted network traffic, spoofed answer, opening a hostile URL | Only on explicit request; one GET with a generic client name; TLS verified against the OS store; answer size-capped and schema-checked; pre-releases ignored; only this project's release URLs (https) are opened; nothing downloaded (ADR 0014) | `test_updates.py`, `test_open_url`, `test_check_for_updates`, native smoke step 6 |
-| 16 | Native parser exploit | A crafted PDF/image takes over qpdf, Leptonica or Tesseract in the worker and damages or sends away the user's files | The worker applies the platform restrictions in ADR 0016 before parsing. Linux uses Landlock and seccomp. macOS uses Seatbelt with read restrictions in covered user-data locations. Windows uses Low integrity to restrict writes. The worker opens the output handle before applying sandbox restrictions. | `test_sandbox.py` checks the kernel restrictions in a child process. Native runners and Linux CI run the OCR integration tests. |
+| 16 | Native parser exploit | A crafted PDF/image takes over qpdf, Leptonica or Tesseract in the worker and damages or sends away the user's files | The worker applies the platform restrictions in ADR 0016 before parsing. Linux uses Landlock and seccomp. macOS uses Seatbelt with read restrictions in covered user-data locations. Windows uses Low integrity to restrict writes; the one-file app uses an AppContainer that also restricts reads and network access when its self-test passes (ADR 0016 lists what was proven on Windows). The worker opens the output handle before applying sandbox restrictions. | `test_sandbox.py` checks the kernel restrictions in a child process. Native runners and Linux CI run the OCR integration tests. |
 | 17 | Parser exploit in the application | A crafted PDF takes over qpdf or PDFium while the application inspects, validates, renders or re-encrypts it | A long-lived PDF service receives document bytes over a pipe and applies the platform restrictions in ADR 0017. The client bounds and type-checks replies. A crash or timeout fails one document. | `test_pdf_service.py` (invalid answers, crash, timeout, real sandboxed service) |
 | 18 | Self-update: tampered release | Someone who can change a release, or intercepts the download, makes users run their executable | `SHA256SUMS` must carry an Ed25519 signature by a public key built into the app; signature, then file name, then hash are checked before the file becomes executable or replaces anything. No key is built in yet, so self-update is off (ADR 0019) | `test_updater_trust.py`, `test_untrusted_releases_change_nothing`, `test_packaged_update.py` (real executables), `test_attacks_never_run_or_replace_anything`, `test_release_signing.py` |
 | 19 | Self-update: downgrade and version confusion | A genuine but old or test build is offered as the new version | Only a higher version is accepted; the signed list must contain the exact file name with version, OS and architecture; only plain `vX.Y.Z` tags are signed, since test builds carry the final version number | `test_downgrade_and_unusable_versions_are_refused`, `test_only_final_versions_are_signed` |
@@ -32,8 +32,12 @@ rows 18–21 the self-update and row 22 the language packs added since then.
 
 Residual risks (tracked as issues): memory-safety bugs in native parsers. The OCR worker
 and the PDF service are sandboxed on every platform (rows 16–17, ADRs 0016–0017). On
-Windows the sandbox only blocks writes: a compromised parser there can still read the
-user's files and use the network (#13). No binary signing yet (#12).
+Windows the one-file app uses an AppContainer, which refused reads, writes and network
+access on Windows Server 2022 (runs 51670829819 and 51677395899; ADR 0016 lists what is proven and what
+isn't). When its self-test fails, and by default when running from source, Low integrity
+remains. That only blocks writes: a compromised parser can then still read the user's files
+and use the network (#13). `--sandbox-status` shows which layer is active. No binary signing
+yet (#12).
 
 Self-update (rows 18–21): whoever holds the private signing key, or can run the release
 workflow with its secret, can sign an update; `docs/release-signing.md` lists the

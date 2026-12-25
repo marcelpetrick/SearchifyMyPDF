@@ -19,7 +19,7 @@ repository root themselves.
 | `build_linux_binary.sh` | Build the self-contained one-file Linux x86-64 executable (PyInstaller in an Ubuntu 22.04 container) plus checksum and component inventory into `dist/binary/`. |
 | `e2e_packaged.sh` | Run `tests/e2e` against the built executable inside clean, offline Ubuntu 22.04 containers (no Python, no Tesseract). The self-update test also builds an older test version with `build_linux_binary.sh`. |
 | `generate_inventory.py` | Generate the component inventory and collect license texts from the actual build environment (Python dists, Qt, Tesseract + linked native libraries via dpkg, language data). |
-| `build_native_binary.sh` | Build and smoke-test the one-file executable on a Windows or macOS runner (Tesseract from Chocolatey/Homebrew, tessdata pinned, inventory, PyInstaller, then version/licenses/GUI drop/CLI OCR with the system Tesseract hidden). Used by `native.yml`. |
+| `build_native_binary.sh` | Build and smoke-test the one-file executable on a Windows or macOS runner (Tesseract from Chocolatey/Homebrew, tessdata pinned, inventory, PyInstaller, then version/licenses/GUI drop/CLI OCR/sandbox layer of a parallel batch with the system Tesseract hidden). Used by `native.yml`. |
 | `package_macos_app.sh` | Zip the macOS `.app` with `ditto`; import a signing certificate and notarize only when the secrets exist, otherwise do nothing. Used by `build_native_binary.sh` and `native.yml`. |
 | `build_tesseract_macos.sh` | Build the pinned Tesseract from source for the Intel macOS build, where Homebrew has no package. |
 | `render_icon.py` | Render the SVG icon as PNG for the macOS bundle. |

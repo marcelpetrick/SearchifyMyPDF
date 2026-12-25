@@ -21,6 +21,7 @@ from __future__ import annotations
 import contextlib
 import functools
 import json
+import logging
 import os
 import re
 import shutil
@@ -32,11 +33,13 @@ import threading
 import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
+from typing import IO
 
 import psutil
 
 from searchify_pdf.domain.jobs import Reason
 from searchify_pdf.domain.languages import PackError
+from searchify_pdf.engines import containment
 from searchify_pdf.engines.base import (
     EngineCapabilities,
     EngineRequest,
@@ -46,9 +49,12 @@ from searchify_pdf.engines.base import (
     TextChecker,
 )
 from searchify_pdf.engines.language_data import BaseData, build_folder
+from searchify_pdf.engines.win32_container import ContainerError
 from searchify_pdf.engines.worker import WORKER_FLAG
 from searchify_pdf.platform.process import own_console_flags
 from searchify_pdf.storage.atomic import classify_os_error
+
+_log = logging.getLogger(__name__)
 
 EXIT_REASONS: dict[int, Reason] = {
     1: Reason.ENGINE_FAILED,  # bad arguments
@@ -101,7 +107,7 @@ def _signal_group(pid: int, signum: int) -> None:
         os.killpg(pid, signum)
 
 
-def kill_process_tree(process: subprocess.Popen[bytes]) -> None:
+def kill_process_tree(process: containment.Process) -> None:
     """Terminate the worker and all of its children; escalate to kill after a grace period."""
     if process.poll() is not None:
         return
@@ -129,6 +135,34 @@ def kill_process_tree(process: subprocess.Popen[bytes]) -> None:
             proc.kill()
     with contextlib.suppress(subprocess.TimeoutExpired):  # pragma: no cover
         process.wait(TERMINATE_GRACE_SECONDS)  # reap: sets returncode, frees the handle
+
+
+def _layer(output: str) -> str:
+    """The line in which the worker said how it is confined."""
+    lines = (line for line in output.splitlines() if line.startswith("sandbox: "))
+    return next(lines, "sandbox: not reported")
+
+
+class _CannotOpenError(Exception):
+    """The application itself can't open the document or its copy."""
+
+    def __init__(self, reason: Reason, error: OSError) -> None:
+        super().__init__(str(error))
+        self.reason = reason
+
+
+def _open_for_worker(request: EngineRequest) -> tuple[IO[bytes], IO[bytes]]:
+    try:
+        source = request.source.open("rb")
+    except FileNotFoundError as exc:
+        raise _CannotOpenError(Reason.NOT_FOUND, exc) from exc
+    except OSError as exc:
+        raise _CannotOpenError(Reason.UNREADABLE, exc) from exc
+    try:
+        return source, request.output.open("w+b")
+    except OSError as exc:
+        source.close()
+        raise _CannotOpenError(Reason.PERMISSION_DENIED, exc) from exc
 
 
 class OcrmypdfEngine:
@@ -203,6 +237,10 @@ class OcrmypdfEngine:
             redo_supports_deskew=False,
         )
 
+    def available_languages(self) -> tuple[str, ...]:
+        """The languages Tesseract reports to the application."""
+        return self._tesseract_info[1].languages
+
     def text_checker(self, languages: tuple[str, ...]) -> TextChecker:
         from searchify_pdf.engines.text_check import TesseractTextChecker
 
@@ -236,6 +274,38 @@ class OcrmypdfEngine:
         }
         return json.dumps(payload), notes
 
+    def _start(
+        self, request: EngineRequest, payload: str, env: dict[str, str], log: IO[bytes]
+    ) -> containment.Process:
+        command = self._command()
+        container = containment.active()
+        if container is not None:
+            # The container can't open user files, so the worker gets both as open handles.
+            source, output = _open_for_worker(request)
+            with source, output:
+                try:
+                    return container.start(
+                        lambda handles: [
+                            *command,
+                            json.dumps({**json.loads(payload), "handles": handles}),
+                        ],
+                        env=env,
+                        workdir=Path(env["TMPDIR"]),
+                        output=log,
+                        files=(source, output),
+                    )
+                except ContainerError as exc:
+                    containment.launch_failed(container, exc)
+        return subprocess.Popen(
+            [*command, payload],
+            stdin=subprocess.DEVNULL,
+            stdout=log,
+            stderr=subprocess.STDOUT,
+            env=env,
+            start_new_session=(os.name == "posix"),
+            creationflags=own_console_flags(),
+        )
+
     def run(self, request: EngineRequest, cancel: threading.Event) -> EngineResult:
         payload, notes = self.build_request_json(request)
         env = dict(os.environ)
@@ -261,17 +331,12 @@ class OcrmypdfEngine:
             if tessdata is not None:
                 env[TESSDATA_ENV] = str(tessdata)
             try:
-                process = subprocess.Popen(
-                    [*self._command(), payload],
-                    stdin=subprocess.DEVNULL,
-                    stdout=log,
-                    stderr=subprocess.STDOUT,
-                    env=env,
-                    start_new_session=(os.name == "posix"),
-                    creationflags=own_console_flags(),
-                )
+                process = self._start(request, payload, env, log)
+            except _CannotOpenError as exc:
+                return EngineResult(False, exc.reason, str(exc), notes)
             except OSError as exc:
                 return EngineResult(False, Reason.ENGINE_MISSING, str(exc), notes)
+            _log.info("OCR worker %d started", process.pid)
             deadline = self._clock() + request.timeout_seconds
             outcome: Reason | None = None
             while process.poll() is None:
@@ -284,10 +349,12 @@ class OcrmypdfEngine:
                     break
                 cancel.wait(POLL_SECONDS)
             log.seek(0)
-            detail = log.read().decode("utf-8", "replace")[-MAX_DETAIL_CHARS:].strip()
+            output = log.read().decode("utf-8", "replace")
+            detail = output[-MAX_DETAIL_CHARS:].strip()
         if outcome is not None:
             return EngineResult(False, outcome, detail, notes)
         code = process.returncode
+        _log.info("OCR worker %d ended with %s: %s", process.pid, code, _layer(output))
         if code == 0:
             return EngineResult(True, Reason.OK, "", notes)
         reason = EXIT_REASONS.get(code, Reason.ENGINE_FAILED)
@@ -296,4 +363,8 @@ class OcrmypdfEngine:
             Reason.INVALID_PDF,
         }:
             reason = Reason.REDO_UNSUPPORTED
+        if not isinstance(process, containment.ContainedProcess) and (
+            hint := containment.lockout()
+        ):
+            detail = f"{hint}\n{detail}"
         return EngineResult(False, reason, f"exit code {code}: {detail}", notes)

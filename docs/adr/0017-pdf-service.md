@@ -37,7 +37,8 @@ sandboxes itself with the ADR 0016 layers:
 - **Network:** none.
 
 On macOS the Seatbelt layer applies the same limits. On Windows the Low-integrity layer
-blocks writes only (ADR 0016).
+blocks writes only; the AppContainer applies all three (ADR 0016 lists what was
+checked on Windows).
 
 The application reads a file, sends its bytes with the request, and writes any document
 that comes back (`pdf_inspect` keeps its path-based API). The operations, in

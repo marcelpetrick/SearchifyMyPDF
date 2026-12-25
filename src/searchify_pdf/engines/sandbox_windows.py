@@ -9,9 +9,9 @@ desktop, the profile, the registry). Before lowering, the writable folders and f
 get a Low label, the folders inheritably, so the work files and the output stay
 writable.
 
-Low integrity doesn't restrict reading or networking; AppContainer would, but it needs
-every runtime file granted by ACL and isn't available to an unpackaged program in a
-reliable way. If any label can't be set, the token isn't lowered, so a conversion never
+Low integrity doesn't restrict reading or networking; the AppContainer does, and this
+layer is its fallback (:mod:`containment`, which also explains why a container's grants
+must be gone before a Low integrity process starts). If any label can't be set, the token isn't lowered, so a conversion never
 fails because of the sandbox.
 """
 

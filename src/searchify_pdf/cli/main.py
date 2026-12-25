@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import getpass
+import logging
 import os
 import signal
 import sys
@@ -77,6 +78,7 @@ from searchify_pdf.updater.problems import UpdateError, UpdateProblem
 from searchify_pdf.updater.service import CONFIRM_FLAG, SelfUpdater, confirm_current_start
 
 EXIT_OK, EXIT_FAILED, EXIT_USAGE, EXIT_ACTION_REQUIRED = 0, 1, 2, 3
+LOG_ENV = "SEARCHIFY_PDF_LOG"
 OUTPUT_CHOICES = {
     "overwrite": ExistingOutputPolicy.OVERWRITE,
     "skip": ExistingOutputPolicy.NEVER_OVERWRITE,
@@ -154,6 +156,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="ask GitHub whether a newer release exists (one HTTPS request; nothing is "
         "downloaded or installed)",
+    )
+    parser.add_argument(
+        "--sandbox-status",
+        action="store_true",
+        help="start the PDF parsers on a built-in test page and show how they are confined",
     )
     parser.add_argument(
         "--update",
@@ -583,6 +590,51 @@ def report_update(result: UpdateCheck, language: UiLanguage, stdout: TextIO) -> 
     return EXIT_FAILED if result.status is UpdateStatus.FAILED else EXIT_OK
 
 
+def sandbox_status(language: UiLanguage, stdout: TextIO) -> int:
+    """``--sandbox-status``: the active layer and what it allowed (ADR 0016).
+
+    Exit 0 when a conversion would work, whichever layer is active; 1 when a step failed.
+    """
+    from searchify_pdf.engines import containment, pdf_service, preflight
+
+    with preflight.Witness() as witness:  # something a parser without a sandbox could reach
+        chosen = containment.selection()
+        report = preflight.probe(chosen.container, [witness.address])
+        visited = "arrived" if witness.visited() else "none arrived"
+    try:
+        service, service_ok = pdf_service.shared().layer(), True
+    except pdf_service.ServiceError as exc:
+        service, service_ok = str(exc), False
+    stdout.write(tr("sandbox.worker", language, layer=report.layer) + "\n")
+    stdout.write(tr("sandbox.service", language, layer=service) + "\n")
+    if chosen.note:
+        # diagnostics quote file names and system messages a console may not be able to show
+        note = preflight.ascii_text(chosen.note)
+        stdout.write(tr("sandbox.note", language, note=note) + "\n")
+    for step, result in report.steps.items():
+        stdout.write(f"  {step}: {preflight.ascii_text(result)}\n")
+    stdout.write(
+        f"  control connection from the application: ok\n  connection from the worker: {visited}\n"
+    )
+    if service_ok and all(report.steps.get(step) == "ok" for step in preflight.NEEDED):
+        return EXIT_OK
+    stdout.write(preflight.ascii_text(report.output) + "\n")
+    return EXIT_FAILED
+
+
+def show_log(level: str) -> None:
+    """``SEARCHIFY_PDF_LOG=info``: diagnostics on stderr, such as each worker's sandbox.
+
+    They name processes, never documents.
+    """
+    if level.upper() in {"INFO", "DEBUG"}:
+        handler = logging.StreamHandler()
+        handler.setFormatter(logging.Formatter("%(relativeCreated)d ms %(message)s"))
+        logger = logging.getLogger("searchify_pdf")
+        logger.handlers = [handler]
+        logger.setLevel(level.upper())
+
+
 def self_update(
     result: UpdateCheck,
     updater: SelfUpdater,
@@ -640,6 +692,7 @@ def main(
 ) -> int:
     stdin = stdin or sys.stdin
     stdout = stdout or sys.stdout
+    show_log(os.environ.get(LOG_ENV, ""))
     parser = build_parser()
     args = parser.parse_args(list(argv) if argv is not None else None)
     home = current_settings_home()
@@ -693,6 +746,8 @@ def main(
         store = LanguagePackStore(app_dir)
         builtin = engine_factory().capabilities().builtin_languages
         return manage_languages(args, store, builtin, settings.ui_language, stdout, pack_downloader)
+    if args.sandbox_status:
+        return sandbox_status(settings.ui_language, stdout)
     if args.gui_smoke_test:
         from searchify_pdf.ui.app import smoke_test
 

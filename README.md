@@ -60,7 +60,10 @@ uploaded, originals are never modified, and no Python or OCR installation is nee
 - **Sandboxed parsing:** a separate PDF service receives document bytes from the app
   for inspection, validation and re-encryption. The OCR worker writes the copy through
   a pre-opened file handle. Both processes restrict file and network access on Linux
-  and macOS where the sandbox is available. On Windows, Low integrity restricts writes.
+  and macOS where the sandbox is available. On Windows, the one-file app
+  uses an AppContainer that restricts all three; if its self-test fails, and by default
+  when running from source, Low integrity restricts writes only. `--sandbox-status` shows
+  what is active; `SEARCHIFY_PDF_LOG=info` logs it for every converted document.
   See [ADR 0016](docs/adr/0016-worker-sandbox.md) and [ADR 0017](docs/adr/0017-pdf-service.md).
 - **Parallel but bounded:** Automatic, one-after-another, or a fixed number of documents;
   one shared CPU budget; cancel kills OCR processes cleanly.

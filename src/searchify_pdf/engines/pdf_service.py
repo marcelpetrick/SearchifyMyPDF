@@ -21,6 +21,7 @@ from __future__ import annotations
 import atexit
 import contextlib
 import json
+import logging
 import os
 import struct
 import subprocess
@@ -32,10 +33,17 @@ from pathlib import Path
 from typing import IO, Any
 
 from searchify_pdf.domain.jobs import Reason
+
+# Imported here, not on use: its exit handler must be registered before the service's.
+from searchify_pdf.engines import containment
 from searchify_pdf.engines.pillow_guard import block_image_math
+from searchify_pdf.engines.win32_container import ContainerError
 from searchify_pdf.platform.process import own_console_flags
 
+log = logging.getLogger(__name__)
+
 SERVICE_FLAG = "--searchify-pdf-service"
+LAYER_OP = "sandbox"  # answers which sandbox layer is active
 MAX_HEADER = 16 * 1024 * 1024
 MAX_BLOB = 4 * 1024 * 1024 * 1024
 MAX_BLOBS = 64
@@ -113,38 +121,77 @@ class PdfService:
         self,
         command: Callable[[], list[str]] = service_command,
         timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS,
+        container: Callable[[], containment.Container | None] = containment.active,
+        errors: IO[bytes] | None = None,
     ) -> None:
+        self._container = container
+        self._errors = errors  # receives the service's stderr; dropped by default
         self._command = command
         self.timeout_seconds = timeout_seconds
         self._lock = threading.Lock()
-        self._process: subprocess.Popen[bytes] | None = None
+        self._process: containment.Process | None = None
+        self._started_in: containment.Container | None = None
         self._workdir: tempfile.TemporaryDirectory[str] | None = None
 
-    def _start(self) -> subprocess.Popen[bytes]:
+    def _start(self, container: containment.Container | None) -> containment.Process:
+        self._started_in = container
         self._workdir = tempfile.TemporaryDirectory(
             prefix="searchify-pdf-", ignore_cleanup_errors=True
         )
         env = dict(os.environ)
         for name in ("TMPDIR", "TEMP", "TMP"):
             env[name] = self._workdir.name
+        if container is not None:
+            command = self._command()
+            try:
+                return container.start(
+                    lambda _: command,
+                    env=env,
+                    workdir=Path(self._workdir.name),
+                    errors=self._errors,
+                )
+            except ContainerError as exc:
+                containment.launch_failed(container, exc)
+                self._started_in = None
         return subprocess.Popen(
             self._command(),
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
+            stderr=self._errors or subprocess.DEVNULL,
             env=env,
             creationflags=own_console_flags(),
         )
 
-    def call(self, op: str, args: dict[str, Any], blobs: list[bytes]) -> Reply:
-        with self._lock:
-            if self._process is None or self._process.poll() is not None:
+    def _ready(self, request: contextlib.ExitStack[bool | None]) -> containment.Process:
+        """A running service in the current layer, whose container stays for ``request``."""
+        while True:
+            container = self._container()  # may run a self-test first
+            # A service of another layer must go: a Low integrity one can't read what the
+            # container was granted, and a container given up loses its grants.
+            if (
+                self._process is None
+                or self._process.poll() is not None
+                or self._started_in is not container
+            ):
                 self._stop()
+                self._process = self._start(container)
+                layer = self._started_in.layer if self._started_in else "no container"
+                log.info("PDF service started in %s", layer)
+            if self._started_in is not None:
                 try:
-                    self._process = self._start()
-                except OSError as exc:
-                    raise ServiceError(Reason.ENGINE_MISSING, f"PDF service: {exc}") from exc
-            process = self._process
+                    request.enter_context(self._started_in.in_use())
+                except ContainerError as exc:  # given up since the check above
+                    containment.launch_failed(self._started_in, exc)
+                    self._stop()
+                    continue
+            return self._process
+
+    def call(self, op: str, args: dict[str, Any], blobs: list[bytes]) -> Reply:
+        with self._lock, contextlib.ExitStack() as request:
+            try:
+                process = self._ready(request)
+            except OSError as exc:
+                raise ServiceError(Reason.ENGINE_MISSING, f"PDF service: {exc}") from exc
             if process.stdin is None or process.stdout is None:  # pragma: no cover - PIPE
                 raise ServiceError(Reason.ENGINE_FAILED, "PDF service has no pipes")
             expired = threading.Event()
@@ -162,6 +209,9 @@ class PdfService:
                 self._stop()
                 if expired.is_set():
                     raise ServiceError(Reason.TIMEOUT, "PDF service took too long") from exc
+                if self._started_in is None and (hint := containment.lockout()):
+                    # not the document's fault
+                    raise ServiceError(Reason.ENGINE_FAILED, f"{hint} ({exc})") from exc
                 raise ServiceError(Reason.INVALID_PDF, f"PDF service stopped: {exc}") from exc
             finally:
                 timer.cancel()
@@ -172,6 +222,11 @@ class PdfService:
         except ValueError:
             reason = Reason.ENGINE_FAILED
         raise ServiceError(reason, str(header.get("detail", ""))[:2000])
+
+    def layer(self) -> str:
+        """Which sandbox layer the running service reports."""
+        result, _ = self.call(LAYER_OP, {}, [])
+        return str(result.get("value"))[:200]
 
     def _stop(self) -> None:
         process, self._process = self._process, None
@@ -201,7 +256,7 @@ def _coverage_data_dirs() -> list[Path]:
     return dirs()
 
 
-def confine() -> None:
+def confine() -> str:
     """Sandbox the service before it reads its first document."""
     from searchify_pdf.engines import sandbox
 
@@ -209,12 +264,15 @@ def confine() -> None:
     report = sandbox.apply(
         [Path(tempfile.gettempdir()), *_coverage_data_dirs()],
         [Path(os.devnull)],
-        readable_dirs=sandbox.runtime_read_dirs(),
+        readable_dirs=sandbox.child_read_dirs(),
     )
+    if report.container:
+        sandbox.adapt_to_container()
     print(report.describe(), file=sys.stderr, flush=True)
+    return report.describe()
 
 
-def serve(inp: IO[bytes], out: IO[bytes]) -> int:
+def serve(inp: IO[bytes], out: IO[bytes], layer: str = "sandbox: unknown") -> int:
     """Answer requests until the client closes the pipe."""
     from searchify_pdf.engines import pdf_ops
 
@@ -227,7 +285,11 @@ def serve(inp: IO[bytes], out: IO[bytes]) -> int:
         try:
             if not isinstance(op, str) or not isinstance(args, dict):
                 raise pdf_ops.OpError(Reason.ENGINE_FAILED, "malformed request")
-            result, answer = pdf_ops.dispatch(op, args, blobs)
+            if op == LAYER_OP:
+                result: dict[str, Any] = {"value": layer}
+                answer: list[bytes] = []
+            else:
+                result, answer = pdf_ops.dispatch(op, args, blobs)
         except pdf_ops.OpError as exc:
             write_frame(out, {"ok": False, "reason": exc.reason.value, "detail": exc.detail}, [])
         else:
@@ -245,9 +307,9 @@ def main() -> int:
     # native library, a warning) lands on stderr and can't corrupt the protocol.
     answers = os.fdopen(os.dup(sys.stdout.fileno()), "wb")
     os.dup2(sys.stderr.fileno(), sys.stdout.fileno())
-    confine()
+    layer = confine()
     with answers:
-        return serve(sys.stdin.buffer, answers)
+        return serve(sys.stdin.buffer, answers, layer)
 
 
 _shared: PdfService | None = None

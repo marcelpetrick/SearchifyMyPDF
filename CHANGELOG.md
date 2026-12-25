@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.32.0 — 2026-12-25
+
+- feat(security): on Windows the packaged app parses PDFs in an AppContainer that also blocks reading other files and the network (ADR 0016, #13)
+
 ## 0.31.9 — 2026-12-25
 
 - docs(engine): RapidOCR is measured against Tesseract and not added (ADR 0020, #5)

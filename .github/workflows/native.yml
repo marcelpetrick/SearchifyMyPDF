@@ -74,11 +74,36 @@ jobs:
           uv sync --frozen
           uv run pytest -m "not ocr and not e2e" -q -p no:cacheprovider tests/unit tests/ui
       - name: OCR integration tests on this OS (real Tesseract)
+        if: ${{ !cancelled() }}
         env:
           TESSDATA_PREFIX: ${{ github.workspace }}/.cache/tessdata
         run: |
           uv run python scripts/fetch_test_languages.py  # pinned packs; missing ones fail in CI
           uv run pytest -m "ocr and not e2e" -q -p no:cacheprovider tests/integration tests/unit tests/ui
+      # From source the container is opt-in (ADR 0016), so ask for it. The status prints the
+      # self-test step by step and the tests run whatever it says; the layer is checked last.
+      - name: AppContainer sandbox (Windows)
+        if: runner.os == 'Windows' && !cancelled()
+        env:
+          TESSDATA_PREFIX: ${{ github.workspace }}/.cache/tessdata
+          SEARCHIFY_PDF_SANDBOX: appcontainer
+        run: |
+          failed=0
+          uv run searchify-pdf --sandbox-status | tee sandbox-status.txt || failed=1
+          uv run pytest -m "ocr and not e2e" -q -rA -p no:cacheprovider \
+              tests/unit/test_containment.py tests/integration/test_engine_ocr.py \
+              tests/integration/test_workflow_ocr.py \
+              tests/integration/test_language_packs_ocr.py || failed=1
+          grep "OCR worker: sandbox: appcontainer" sandbox-status.txt || failed=1
+          grep "PDF service: sandbox: appcontainer" sandbox-status.txt || failed=1
+          exit "${failed}"
+      - name: LPAC sandbox (Windows, information only)
+        if: runner.os == 'Windows' && !cancelled()
+        continue-on-error: true
+        env:
+          TESSDATA_PREFIX: ${{ github.workspace }}/.cache/tessdata
+          SEARCHIFY_PDF_SANDBOX: lpac
+        run: uv run searchify-pdf --sandbox-status
       - name: Import the macOS signing identity (only when the secrets exist)
         if: runner.os == 'macOS'
         env:
@@ -87,6 +112,7 @@ jobs:
           MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
         run: scripts/package_macos_app.sh import-identity
       - name: Build and smoke-test the executable
+        if: ${{ !cancelled() }}  # one failing run then shows the packaged sandbox log too
         run: scripts/build_native_binary.sh dist/binary
       - name: Notarize the macOS application (only when the secrets exist)
         if: runner.os == 'macOS'

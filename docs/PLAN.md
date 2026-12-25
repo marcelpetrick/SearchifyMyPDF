@@ -277,3 +277,4 @@ M2b ✅ (steps 21–31) · M3 🟡 Windows preview #10 · M4 🟡 macOS preview 
 | 0.31.7 | 2026-12-25 | test: parser processes started by the import-guard tests get a private temporary folder |
 | 0.31.8 | 2026-12-25 | test: the test-only engine states its built-in languages |
 | 0.31.9 | 2026-12-25 | docs(engine): RapidOCR is measured against Tesseract and not added (ADR 0020, #5) |
+| 0.32.0 | 2026-12-25 | feat(security): on Windows the packaged app parses PDFs in an AppContainer that also blocks reading other files and the network (ADR 0016, #13) |

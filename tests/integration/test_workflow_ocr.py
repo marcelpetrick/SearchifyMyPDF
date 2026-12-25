@@ -10,6 +10,7 @@ import pytest
 from searchify_pdf.application.workflow import BatchRunner
 from searchify_pdf.domain.jobs import JobEvent, JobState, Outcome
 from searchify_pdf.domain.settings import ExistingOutputPolicy, Settings, WorkerMode
+from searchify_pdf.engines import containment
 from searchify_pdf.engines.ocrmypdf_engine import OcrmypdfEngine
 from tests import synthetic
 from tests.textutil import all_text, contains_words, sha256
@@ -30,7 +31,12 @@ def test_nested_unicode_folder_real_ocr(tmp_path: Path) -> None:
     originals = _tree(tmp_path)
     settings = Settings(worker_mode=WorkerMode.FIXED, fixed_workers=2)
     summary = BatchRunner(settings, OcrmypdfEngine(), version="t").run([tmp_path])
-    assert summary.count(Outcome.CONVERTED) == 3, summary
+    # One line per job in full: pytest shortens a summary in the middle.
+    report = "\n".join(
+        f"{r.source.name}: {r.outcome.value}, {r.reason.value}, {r.detail}" for r in summary.results
+    )
+    if summary.count(Outcome.CONVERTED) != 3:
+        pytest.fail(f"{containment.selection().note}\n{report}", pytrace=False)
     assert contains_words(all_text(deep / "Rechnung Nr 1_searchable.pdf"), ["Rechnung", "Vertrag"])
     assert contains_words(all_text(tmp_path / "Invoice_searchable.pdf"), ["invoice", "Payment"])
     assert {p: sha256(p) for p in originals} == originals  # originals unchanged

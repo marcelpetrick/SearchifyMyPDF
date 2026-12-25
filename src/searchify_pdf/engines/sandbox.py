@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Marcel Petrick <mail@marcelpetrick.it>
-"""Best-effort sandbox for the OCR worker process on Linux (#13, ADR 0016).
+"""Best-effort sandbox for the OCR worker and the PDF service (#13, ADR 0016).
 
 The worker parses untrusted PDFs and images with native code (qpdf, Leptonica,
 Tesseract, Ghostscript-free OCRmyPDF pipeline). Before it touches the document it
@@ -20,22 +20,27 @@ It is applied with ``no_new_privs`` and cannot be lifted by the worker or its ch
 Where the kernel lacks a feature the remaining layers still apply; the report says what
 is active. ``SEARCHIFY_PDF_SANDBOX=off`` disables it for troubleshooting, and
 ``SEARCHIFY_PDF_SANDBOX=allow-reads`` keeps everything except the read restriction (for
-installations that keep runtime files somewhere unusual).
+installations that keep runtime files somewhere unusual). On Windows, ``appcontainer``,
+``lpac`` and ``low`` choose a layer (:mod:`searchify_pdf.engines.containment`).
 """
 
 from __future__ import annotations
 
 import ctypes
 import dataclasses
+import functools
 import os
 import platform
 import struct
+import subprocess
 import sys
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
+from typing import Any
 
 DISABLE_ENV = "SEARCHIFY_PDF_SANDBOX"
 ALLOW_READS = "allow-reads"
+CONTAINER_ENV = "SEARCHIFY_PDF_CONTAINER"  # which container the application started us in
 # Folders the runtime may load from; user data lives elsewhere (/home, /media, /mnt, /tmp…)
 SYSTEM_READ_DIRS = (
     "/usr",
@@ -111,12 +116,19 @@ class SandboxReport:
     seatbelt: bool = False  # macOS
     seatbelt_reads: bool = False
     low_integrity: bool = False  # Windows
+    container: str = ""  # Windows: "appcontainer" or "lpac", set at process creation
     seccomp: bool = False
     disabled: bool = False
 
     @property
     def active(self) -> bool:
-        return self.landlock_abi > 0 or self.seccomp or self.seatbelt or self.low_integrity
+        return bool(
+            self.landlock_abi
+            or self.seccomp
+            or self.seatbelt
+            or self.low_integrity
+            or self.container
+        )
 
     def describe(self) -> str:
         if self.disabled:
@@ -136,6 +148,8 @@ class SandboxReport:
             parts.append(f"seatbelt (writes{reads}, network)")
         if self.low_integrity:
             parts.append("low integrity (writes)")
+        if self.container:
+            parts.append(f"{self.container} (writes, reads, network)")
         return "sandbox: " + (", ".join(parts) if parts else "not available")
 
 
@@ -244,6 +258,16 @@ def _contains(outer: Path, inner: Path) -> bool:
     return inner == outer or outer in inner.parents
 
 
+def _is_dir(path: Path) -> bool:
+    """``Path.is_dir`` that also says no where looking is refused, instead of raising."""
+    return os.path.isdir(path)  # noqa: PTH112 - Path.is_dir raises before Python 3.14
+
+
+def child_read_dirs() -> list[Path]:
+    """What a worker asks for: nothing in a container, whose grants were made outside."""
+    return [] if _container() else runtime_read_dirs()
+
+
 def runtime_read_dirs(env: Mapping[str, str] | None = None, home: Path | None = None) -> list[Path]:
     """Folders a sandboxed Python + Tesseract process needs to read, without user data.
 
@@ -280,7 +304,7 @@ def runtime_read_dirs(env: Mapping[str, str] | None = None, home: Path | None = 
     found: list[Path] = []
     for candidate in candidates:
         path = candidate.resolve() if candidate.is_absolute() else None
-        if path is None or not path.is_dir() or _contains(path, home) or path in found:
+        if path is None or not _is_dir(path) or _contains(path, home) or path in found:
             continue
         found.append(path)
     # nested folders add nothing once their parent is granted
@@ -315,11 +339,75 @@ def _seatbelt(text: str) -> bool:  # pragma: no cover - macOS only
 def _apply_windows(writable_dirs: Iterable[Path], writable_files: Iterable[Path]) -> SandboxReport:
     # NUL can't carry a label and needs none: devices aren't integrity-checked for writes
     files = [Path(p) for p in writable_files if str(p).lower() not in {"nul", os.devnull}]
+    if container := _container():
+        return SandboxReport(container=container)  # already confined since it was created
     try:
         lowered = _low_integrity(list(writable_dirs), files)
     except (OSError, AttributeError, ValueError):
         lowered = False
     return SandboxReport(low_integrity=lowered)
+
+
+def _container() -> str:
+    """The container this process runs in, or ``""``. The token decides, not the caller."""
+    try:
+        contained = _in_app_container()
+    except (OSError, AttributeError, ValueError):
+        return ""
+    return os.environ.get(CONTAINER_ENV, "appcontainer") if contained else ""
+
+
+def _in_app_container() -> bool:  # pragma: no cover - Windows only
+    from searchify_pdf.engines import win32_container
+
+    return win32_container.load().in_app_container()
+
+
+def _refusal_means_no(check: Callable[..., bool]) -> Callable[..., bool]:
+    @functools.wraps(check)
+    def answer(*args: Any, **kwargs: Any) -> bool:
+        try:
+            return check(*args, **kwargs)
+        except PermissionError:
+            return False
+
+    return answer
+
+
+def adapt_to_container() -> None:
+    """Make this process and its children work inside an AppContainer.
+
+    * Windows points ``TEMP`` into the container's profile; ``TMPDIR`` still names the
+      private work folder, so Tesseract gets that again.
+    * ``os.mkdir(mode=0o700)``, which ``tempfile`` uses, writes a permission list without
+      the container, locking the process out of its own folder. The work folder is
+      private already, so new folders just inherit its permissions.
+    * ``Path.exists``, ``is_dir`` and ``is_file`` raise for a path the container may not
+      look at (before Python 3.14); code that searches ``PATH`` expects "no" instead.
+    * If the null device can't be opened, ``subprocess.DEVNULL`` uses the handle this
+      process got as its stdin.
+    """
+    folder = os.environ.get("TMPDIR")
+    if folder:
+        os.environ["TEMP"] = os.environ["TMP"] = folder
+    make = os.mkdir
+
+    def mkdir(path: Any, mode: int = 0o777, *, dir_fd: int | None = None) -> None:
+        make(path, 0o777 if mode == 0o700 else mode, dir_fd=dir_fd)
+
+    os.mkdir = mkdir
+    for name in ("exists", "is_dir", "is_file"):
+        setattr(Path, name, _refusal_means_no(getattr(Path, name)))
+    try:
+        os.close(os.open(os.devnull, os.O_RDWR))
+    except OSError:
+
+        def inherited(process: Any) -> int:
+            if not hasattr(process, "_devnull"):
+                process._devnull = os.dup(0)  # Popen closes it after the launch
+            return int(process._devnull)
+
+        setattr(subprocess.Popen, "_get_devnull", inherited)  # noqa: B010 - private name
 
 
 def _low_integrity(dirs: list[Path], files: list[Path]) -> bool:  # pragma: no cover - Windows
