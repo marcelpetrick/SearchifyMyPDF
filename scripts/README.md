@@ -29,6 +29,7 @@ repository root themselves.
 | `verify_update_signature.sh` | Check `SHA256SUMS.sig` against the public keys built into the app. |
 | `prepare_release.sh` | Collect the tested executables of all platforms present in `dist/binary` (Linux required; Windows/macOS from the native builds), inventories, wheel, sdist and license into a release folder with `SHA256SUMS` and generated release notes (no rebuild). |
 | `docker_smoke.sh` | Build the CLI Docker image and smoke-test it offline on a synthetic folder (output, OCR words, unchanged original, exit code 3 for Ask). |
+| `homebrew_cache.sh` | Intel macOS runner only: name the versions of the Homebrew packages that must be compiled there, and install them from a cached archive, compiling only what changed. Used by `native.yml`. |
 | `run_mutation.sh` | Run mutmut on the core modules and enforce the mutation-score threshold (default 95 %); report in `reports/mutation.txt`, mutmut's own output in `reports/mutmut.log`. |
 | `run_isolated.sh` | Run a command in its own PID namespace; refuses when that is impossible (GitHub-hosted runners excepted). |
 | `badge_data.py`, `publish_badges.sh` | CI only: turn the measured coverage and mutation score into the README badge data and put it on the branch `badges`. |

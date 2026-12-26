@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.33.25 — 2026-12-26
+
+- ci(macos): keep the packages compiled for Intel between runs
+
 ## 0.33.24 — 2026-12-26
 
 - ci: run the tests in parallel and package beside them

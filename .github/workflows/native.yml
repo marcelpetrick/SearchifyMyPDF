@@ -41,15 +41,23 @@ jobs:
             os: macos-15-intel  # Intel images are announced until August 2027
             artifact: searchify-pdf-macos-x86_64
             optional: true
+    env:
+      INTEL_PACKAGES: cmake pkgconf leptonica qpdf openssl@4 bash coreutils
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Versions of the packages to compile (Intel macOS)
+        id: brew
+        if: runner.os == 'macOS' && runner.arch == 'X64'
+        run: scripts/homebrew_cache.sh key ${INTEL_PACKAGES} >> "$GITHUB_OUTPUT"
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.14.0"  # same uv as the Docker images
           python-version: "3.12"
+          # On Intel macOS the cache holds pikepdf and cryptography compiled against these.
+          cache-suffix: ${{ steps.brew.outputs.libraries }}
       - name: Install Tesseract (Chocolatey)
         if: runner.os == 'Windows'
         run: |
@@ -58,14 +66,30 @@ jobs:
       - name: Install Tesseract, bash and coreutils (Homebrew)
         if: runner.os == 'macOS' && runner.arch == 'ARM64'
         run: brew install tesseract bash coreutils
+      # Compiling takes about an hour, so the result is kept under the versions it was made of.
+      # An archive of older versions is a head start: only what changed is compiled again.
+      - name: Fetch the packages compiled before (Intel macOS)
+        id: compiled
+        if: runner.os == 'macOS' && runner.arch == 'X64'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/homebrew
+          key: homebrew-intel-${{ steps.brew.outputs.key }}
+          restore-keys: homebrew-intel-
       - name: Build Tesseract and the libraries of pikepdf and cryptography (Intel macOS)
         if: runner.os == 'macOS' && runner.arch == 'X64'
         run: |
-          brew install cmake pkgconf leptonica qpdf openssl@4 bash coreutils
+          scripts/homebrew_cache.sh install .cache/homebrew/packages.tar.gz ${INTEL_PACKAGES}
           echo "OPENSSL_DIR=$(brew --prefix openssl@4)" >> "$GITHUB_ENV"
           echo "OPENSSL_STATIC=1" >> "$GITHUB_ENV"
           scripts/build_tesseract_macos.sh "${RUNNER_TEMP}/tesseract"
           echo "${RUNNER_TEMP}/tesseract/bin" >> "$GITHUB_PATH"
+      - name: Keep the compiled packages (Intel macOS)
+        if: runner.os == 'macOS' && runner.arch == 'X64' && steps.compiled.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/homebrew
+          key: homebrew-intel-${{ steps.brew.outputs.key }}
       - name: Unit and UI tests on this OS
         env:
           QT_QPA_PLATFORM: offscreen
