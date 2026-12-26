@@ -14,8 +14,9 @@
 - Words OCR should find on page 1: INTERNATIONAL, PROSECUTION, DOCUMENTARY, Typewritten, Mobilization, Aggressive
 - Note: the file carries an **owner password** (AES-256, empty user password, text
   extraction and modification forbidden). The application therefore rejects it as
-  protected (VISION §5: never bypass protection); `tests/integration/test_real_corpus.py`
-  checks that. Engine-level tests may still OCR it directly.
+  restricted by default and processes it only when the user opts in; the copy then keeps
+  the restrictions (ADR 0011). `tests/integration/test_real_corpus.py` checks both.
+  Engine-level tests may still OCR it directly.
 
 ## lbj1964_maddox_memo_typewritten.pdf
 

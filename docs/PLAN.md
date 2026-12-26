@@ -324,3 +324,4 @@ backlog is listed above; owner decisions are in #12.
 | 0.33.20 | 2026-12-25 | fix(sandbox): a broken PATH entry no longer opens the folder that holds it to the parsers |
 | 0.33.21 | 2026-12-25 | ci(mutation): show why mutmut failed instead of discarding its output |
 | 0.33.22 | 2026-12-25 | fix(windows): waiting for a contained process no longer keeps another thread from ending it (#13) |
+| 0.33.23 | 2026-12-26 | docs: correct statements that no longer match the program and its tests |

@@ -13,10 +13,10 @@ refused.
 Mutated: the decision-heavy core whose bugs would silently do the wrong thing —
 `domain/` (settings, policies, path rules, outcomes), `application/discovery.py`,
 `application/scheduler.py`, `storage/statistics.py`, `storage/settings_repository.py`,
-`storage/publisher.py`.
+`storage/settings_location.py`, `storage/language_packs.py`, `storage/publisher.py`.
 
 Not mutated (covered by UI, integration with real OCR, and packaged E2E tests instead):
-UI, CLI, engine adapter and worker, platform adapters, i18n catalogs, the threaded
+UI, CLI, engine adapter and worker, platform adapters, the self-updater, i18n catalogs, the threaded
 workflow orchestrator, lock and atomic-write primitives (exercised heavily by
 workflow/fault tests; mutating sleep/timeout code mostly yields timing-only mutants).
 

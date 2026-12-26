@@ -38,7 +38,7 @@ C4Container
     title Containers — Searchify PDF
     Person(user, "User")
     System_Boundary(sb, "Searchify PDF") {
-        Container(exe, "Linux one-file executable", "PyInstaller, Python 3.12, PySide6", "GUI + CLI; bundles Tesseract, its libraries and eng/deu data")
+        Container(exe, "One-file executable (Linux; Windows and macOS previews)", "PyInstaller, Python 3.12, PySide6", "GUI + CLI; bundles Tesseract, its libraries and eng/deu data")
         Container(worker, "Engine worker process", "Same executable, --searchify-engine-worker", "One OCRmyPDF conversion per document; sandboxed (ADR 0016)")
         Container(pdfsvc, "PDF service process", "Same executable, --searchify-pdf-service", "Parses every PDF for the app (inspect, validate, render, encrypt); sandboxed, no file access (ADR 0017)")
         Container(tess, "Tesseract", "Bundled native binary", "Text recognition per page")
@@ -214,7 +214,7 @@ flowchart LR
     LP -->|push main| NAT["Actions: Native builds<br/>Windows + macOS executables and .app, smoke-tested,<br/>started through shell, console and Finder events"]
     LP -->|tag v*| REL["Actions: Release → public release<br/>Linux (full pipeline) + Windows + macOS,<br/>SHA256SUMS, inventories → verify download"]
     NAT -.reused by.-> REL
-    SCHED([weekly]) --> MUT["Actions: Mutation"]
+    SCHED([push main, weekly]) --> MUT["Actions: Mutation"]
     AUDIT([daily or lockfile change]) --> DEP["Actions: Dependencies"]
 ```
 

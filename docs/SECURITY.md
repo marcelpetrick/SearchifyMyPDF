@@ -2,8 +2,9 @@
 
 Searchify PDF processes untrusted PDFs locally with native parsers (Tesseract, Leptonica,
 QPDF, PDFium). The OCR worker and PDF service apply platform-specific sandboxing.
-Linux and macOS restrict file access and networking. Windows Low integrity limits
-writes. See [`docs/security-review.md`](security-review.md) for the platform
+Linux and macOS restrict file access and networking. On Windows the one-file app uses
+an AppContainer that restricts both too; if its self-test fails, and by default when
+running from source, Low integrity limits writes only. See [`docs/security-review.md`](security-review.md) for the platform
 limits and residual risks.
 
 The self-update accepts only releases signed with a key built into the app; it is inactive

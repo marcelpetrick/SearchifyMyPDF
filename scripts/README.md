@@ -8,7 +8,7 @@ repository root themselves.
 | --- | --- |
 | `../localPipeline.sh` | The full quality gate (format, lint, types, headers, tests + coverage, wheel, binary, packaged E2E, Docker, optional mutation). CI runs the same script. |
 | `bump_version.py` | Bump SemVer (`patch`/`minor`/`major`) in `src/searchify_pdf/_version.py` and add a CHANGELOG entry. `--show` prints the version. |
-| `commit.sh` | Bump → run pipeline → commit (Conventional Commit message enforced) → push. Reverts the bump when the pipeline fails. |
+| `commit.sh` | Bump and add the line in `docs/PLAN.md` → run pipeline → commit (Conventional Commit message enforced) → push. Reverts the bump when the pipeline fails. |
 | `check_coverage.py` | Enforce statement **and** branch coverage thresholds separately from `coverage.json`. |
 | `check_headers.py` | Verify SPDX GPL-3.0-or-later + copyright headers on all first-party `.py`/`.sh` files. |
 | `fetch_tessdata.sh` | Download pinned, checksum-verified Tesseract eng/deu/osd data plus the configs OCRmyPDF needs. |
@@ -29,7 +29,7 @@ repository root themselves.
 | `verify_update_signature.sh` | Check `SHA256SUMS.sig` against the public keys built into the app. |
 | `prepare_release.sh` | Collect the tested executables of all platforms present in `dist/binary` (Linux required; Windows/macOS from the native builds), inventories, wheel, sdist and license into a release folder with `SHA256SUMS` and generated release notes (no rebuild). |
 | `docker_smoke.sh` | Build the CLI Docker image and smoke-test it offline on a synthetic folder (output, OCR words, unchanged original, exit code 3 for Ask). |
-| `run_mutation.sh` | Run mutmut on the core modules and enforce the mutation-score threshold (default 95 %); report in `reports/mutation.txt`. |
+| `run_mutation.sh` | Run mutmut on the core modules and enforce the mutation-score threshold (default 95 %); report in `reports/mutation.txt`, mutmut's own output in `reports/mutmut.log`. |
 | `run_isolated.sh` | Run a command in its own PID namespace; refuses when that is impossible (GitHub-hosted runners excepted). |
 | `badge_data.py`, `publish_badges.sh` | CI only: turn the measured coverage and mutation score into the README badge data and put it on the branch `badges`. |
 | `mutation_score.py` | Compute the mutation score from `mutmut results`, excluding reviewed equivalents in `docs/mutation-equivalent.txt`. |

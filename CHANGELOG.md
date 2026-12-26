@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.33.23 — 2026-12-26
+
+- docs: correct statements that no longer match the program and its tests
+
 ## 0.33.22 — 2026-12-25
 
 - fix(windows): waiting for a contained process no longer keeps another thread from ending it (#13)

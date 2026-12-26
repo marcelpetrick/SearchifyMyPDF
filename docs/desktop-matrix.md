@@ -27,9 +27,9 @@ The runner is Windows Server 2022. It is not proof for Windows 10 or 11.
 | What | Evidence | Status |
 | --- | --- | --- |
 | x86-64: `searchify-pdf-<v>-windows-x86_64.exe` | Unit, UI and OCR integration tests; executable smoke test | ✅ on Server 2022 |
-| Ctrl+C and Ctrl+Break in a console with `--cli` (not after a drop, where the window or the message cancels) | `tests/native/test_windows.py`: real console events, exit code 1, nothing left behind | 🔶 |
-| Started by the Windows shell with files; spaces, umlauts, long paths | same file: `ShellExecute`, what Explorer uses after a drop | 🔶 |
-| Shortcut (`.lnk`) started with files and a folder; settings beside the `.exe` | same file: shortcut made with `WScript.Shell` | 🔶 |
+| Ctrl+C and Ctrl+Break in a console with `--cli` (not after a drop, where the window or the message cancels) | `tests/native/test_windows.py`: real console events, exit code 1, nothing left behind | ✅ |
+| Started by the Windows shell with files; spaces, umlauts, long paths | same file: `ShellExecute`, what Explorer uses after a drop | ✅ |
+| Shortcut (`.lnk`) started with files and a folder; settings beside the `.exe` | same file: shortcut made with `WScript.Shell` | ✅ |
 | Dragging with the mouse onto the `.exe` or a shortcut | — | 👤 (D2–D4) |
 | Windows 10 and 11, SmartScreen warning | — | 👤 (D1) |
 | Windows Search finds the copy | [`windows-search.md`](windows-search.md) | 👤 (D6) |
@@ -39,10 +39,10 @@ The runner is Windows Server 2022. It is not proof for Windows 10 or 11.
 | What | Evidence | Status |
 | --- | --- | --- |
 | 15+ Apple silicon: `searchify-pdf-<v>-macos-arm64` | Unit, UI and OCR integration tests; executable smoke test | ✅ |
-| 15+ Apple silicon: application bundle `…-macos-arm64.app.zip` | `tests/native/test_macos.py`: unpacked, metadata and signature checked, OCR | 🔶 |
-| 15+ Intel: `…-macos-x86_64` and `….app.zip` | Same tests on `macos-15-intel`; built from source, a release may lack it ([why](owner-decisions.md#6-intel-macs)) | 🔶 |
-| Files and folders opened through Launch Services, also while running | `tests/native/test_macos.py`: `open -a` | 🔶 |
-| Settings beside the `.app`, bundle unchanged | same file | 🔶 |
+| 15+ Apple silicon: application bundle `…-macos-arm64.app.zip` | `tests/native/test_macos.py`: unpacked, metadata and signature checked, OCR | ✅ |
+| 15+ Intel: `…-macos-x86_64` and `….app.zip` | Same tests on `macos-15-intel`; built from source, a release may lack it ([why](owner-decisions.md#6-intel-macs)) | ✅ |
+| Files and folders opened through Launch Services, also while running | `tests/native/test_macos.py`: `open -a` | ✅ |
+| Settings beside the `.app`, bundle unchanged | same file | ✅ |
 | Dragging onto the Finder or Dock icon | — | 👤 (E3–E6) |
 | First start of a download (Gatekeeper, app translocation) | — | 👤 (E1, E2) |
 | Spotlight finds the copy | — | 👤 (E9) |

@@ -113,7 +113,7 @@ them, so expect to adjust it at the first real use. Then also change the downloa
 
 ## 4. Update signing key
 
-The self-update (#2, [ADR 0014](adr/0014-user-triggered-update-check.md)) needs a signature
+The self-update (#2, [ADR 0019](adr/0019-self-update.md)) needs a signature
 that the app checks against a built-in public key. This is independent of the certificates
 above: it proves that an update comes from this project, on all systems, and costs nothing.
 

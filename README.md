@@ -47,7 +47,7 @@ uploaded, originals are never modified, and no Python or OCR installation is nee
   output folders; originals are only read. Generated copies are recognised and never
   re-processed (`_searchable_searchable.pdf` cannot happen).
 - **Existing text:** keep it and only OCR image-only pages (default), always replace old
-  OCR (`--redo-ocr`, never rasterizing), or ask — the question shows how well the old
+  OCR (`--on-existing-text replace`, never rasterizing), or ask — the question shows how well the old
   text agrees with a fresh recognition of up to 3 pages (good / doubtful / poor), and
   `--check-text` reports that for a whole folder without writing anything.
 - **Existing copy:** overwrite, skip, or ask (default) — with "apply to the rest of this batch".
@@ -99,7 +99,7 @@ for 🐧 Linux x86-64, 🪟 Windows x86-64 and 🍎 macOS (Apple silicon, and In
 Linux runs the full packaged end-to-end suite. Windows and macOS builds are
 **previews**. Their native runners run unit, UI and OCR integration tests and
 smoke-test the executable (version, licenses, GUI drop, OCR with bundled Tesseract).
-Both preview builds are unsigned.
+Neither preview build carries a publisher signature.
 
 ### Linux
 
@@ -217,7 +217,7 @@ numeric release tag and run with networking disabled.
 ```yaml
 services:
   searchify:
-    image: ghcr.io/marcelpetrick/searchifymypdf:0.27.3
+    image: ghcr.io/marcelpetrick/searchifymypdf:0.33.1
     network_mode: none
     volumes:
       - ./scans:/data
