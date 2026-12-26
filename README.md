@@ -246,6 +246,7 @@ uv sync --locked && scripts/fetch_tessdata.sh   # needs uv, tesseract-ocr, Docke
 uv run searchify-pdf                            # run from source
 ./localPipeline.sh                              # the full gate (same as CI)
 ./localPipeline.sh --fast                       # quick loop: format, lint, types, unit tests
+./localPipeline.sh --package-only               # only executable, packaged E2E and Docker
 ./localPipeline.sh --mutation                   # additionally mutation testing
 scripts/commit.sh patch "fix(scope): message"   # bump version → gate → commit → push
 ```
@@ -258,7 +259,7 @@ scripts/commit.sh patch "fix(scope): message"   # bump version → gate → comm
 | --- | --- |
 | sync / tessdata / languages | `uv sync --locked`; pinned, SHA-256-verified language data, and the packs for the OCR tests in other scripts |
 | format / lint / types / headers | Black, Ruff, mypy `--strict`, SPDX GPL headers |
-| tests | pytest: unit + property tests, integration with **real OCR** (synthetic documents and a real-life corpus of public-domain / CC BY-SA scans 1929–1967, English and German — see `tests/fixtures/real/SOURCES.md`), a **recognition quality gate** against full ground truth (synthetic EN/DE incl. umlauts, real 1950 print; see [`docs/benchmarks.md`](docs/benchmarks.md#recognition-quality-plan-step-31)), UI tests offscreen (pytest-qt), fault/adversarial tests |
+| tests | pytest in four parallel processes (`TEST_WORKERS`): unit + property tests, integration with **real OCR** (synthetic documents and a real-life corpus of public-domain / CC BY-SA scans 1929–1967, English and German — see `tests/fixtures/real/SOURCES.md`), a **recognition quality gate** against full ground truth (synthetic EN/DE incl. umlauts, real 1950 print; see [`docs/benchmarks.md`](docs/benchmarks.md#recognition-quality-plan-step-31)), UI tests offscreen (pytest-qt), fault/adversarial tests |
 | coverage | statement **and** branch coverage checked separately, minimum 99 % |
 | wheel | sdist + wheel |
 | binary / size | PyInstaller one-file executable built in Ubuntu 22.04 with Tesseract built from source; size budget 95 MB. Measurements are in [`docs/benchmarks.md`](docs/benchmarks.md). |

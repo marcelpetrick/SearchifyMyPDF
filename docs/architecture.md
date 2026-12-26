@@ -201,7 +201,7 @@ flowchart LR
         direction TB
         s1[uv sync --locked] --> s2[tessdata and test language packs pinned by SHA-256]
         s2 --> s3[Black] --> s4[Ruff] --> s5[mypy --strict] --> s6[SPDX headers]
-        s6 --> s7[pytest: unit · integration real OCR · UI offscreen]
+        s6 --> s7[pytest, 4 processes: unit · integration real OCR · UI offscreen]
         s7 --> s8[coverage: statement ≥99% AND branch ≥99%]
         s8 --> s9[wheel + sdist]
         s9 --> s10[PyInstaller binary in Ubuntu 22.04 container]
@@ -209,7 +209,7 @@ flowchart LR
         s11 --> s12[Docker image build + smoke]
         s12 -.optional.-> s13[mutation ≥95%]
     end
-    LP -->|push main| CI["Actions: Local Pipeline<br/>(Python 3.12 full, Python 3.13 without packaging or Docker)"]
+    LP -->|push main| CI["Actions: Local Pipeline<br/>(side by side: checks and tests on Python 3.12 and 3.13,<br/>packaging and Docker on 3.12)"]
     LP -->|push main / tag| DK["Actions: Docker → GHCR"]
     LP -->|push main| NAT["Actions: Native builds<br/>Windows + macOS executables and .app, smoke-tested,<br/>started through shell, console and Finder events"]
     LP -->|tag v*| REL["Actions: Release → public release<br/>Linux (full pipeline) + Windows + macOS,<br/>SHA256SUMS, inventories → verify download"]

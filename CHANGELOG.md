@@ -7,6 +7,10 @@ the version (patch for ordinary changes, minor for major features).
 
 <!-- entries -->
 
+## 0.33.24 — 2026-12-26
+
+- ci: run the tests in parallel and package beside them
+
 ## 0.33.23 — 2026-12-26
 
 - docs: correct statements that no longer match the program and its tests

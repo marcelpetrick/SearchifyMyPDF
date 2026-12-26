@@ -10,8 +10,11 @@
 #   --fast          only sync, format, lint, types and unit tests (no OCR/UI/package)
 #   --no-package    skip the PyInstaller binary build and packaged E2E test
 #   --no-docker     skip the Docker image build and smoke test
+#   --package-only  only sync, language data, wheel, binary, packaged E2E and Docker
 #   --mutation      additionally run the mutation-testing baseline (slow)
 #   -h, --help      show this help
+#
+# Tests run in TEST_WORKERS parallel processes (default 4; 1 = one after another).
 #
 # Stages (each prints PASS/FAIL; the script exits non-zero if any stage fails):
 #   1. sync        uv sync --locked (exact dependency lock)
@@ -40,14 +43,17 @@ FAST=false
 PACKAGE=true
 DOCKER=true
 MUTATION=false
+CHECKS=true
+TEST_WORKERS="${TEST_WORKERS:-4}"
 
-usage() { sed -n '5,31p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '5,34p' "$0" | sed 's/^# \{0,1\}//'; }
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --fast) FAST=true; PACKAGE=false; DOCKER=false ;;
         --no-package) PACKAGE=false ;;
         --no-docker) DOCKER=false ;;
+        --package-only) CHECKS=false ;;
         --mutation) MUTATION=true ;;
         -h|--help) usage; exit 0 ;;
         *) echo "unknown option: $1" >&2; usage; exit 2 ;;
@@ -80,28 +86,35 @@ RUN="uv run --locked --no-sync"
 
 stage sync uv sync --locked
 stage tessdata scripts/fetch_tessdata.sh "${TESSDATA_PREFIX}"
-if ${FAST}; then
+if ${FAST} || ! ${CHECKS}; then
     skip "languages"
 else
     stage languages ${RUN} python scripts/fetch_test_languages.py
 fi
-stage format ${RUN} black --check src tests scripts
-stage lint ${RUN} ruff check src tests scripts
-stage types ${RUN} mypy
-stage headers ${RUN} python scripts/check_headers.py
+if ${CHECKS}; then
+    stage format ${RUN} black --check src tests scripts
+    stage lint ${RUN} ruff check src tests scripts
+    stage types ${RUN} mypy
+    stage headers ${RUN} python scripts/check_headers.py
+else
+    skip "format"; skip "lint"; skip "types"; skip "headers"
+fi
 
 run_tests() {
     rm -f .coverage .coverage.* coverage.json
     local selection=()
     if ${FAST}; then selection=(tests/unit); fi
-    ${RUN} coverage run -m pytest -m "not e2e" --junitxml="${REPORTS}/junit.xml" "${selection[@]}" \
+    ${RUN} coverage run -m pytest -m "not e2e" -n "${TEST_WORKERS}" --dist worksteal \
+        --junitxml="${REPORTS}/junit.xml" "${selection[@]}" \
         && ${RUN} coverage combine -q \
         && ${RUN} coverage report \
         && ${RUN} coverage json -q -o coverage.json \
         && ${RUN} coverage html -q -d "${REPORTS}/htmlcov"
 }
-stage tests run_tests
-if ${FAST}; then
+if ${CHECKS}; then stage tests run_tests; else skip "tests"; fi
+if ! ${CHECKS}; then
+    skip "coverage"
+elif ${FAST}; then
     skip "coverage (fast mode measures unit tests only)"
 else
     stage coverage ${RUN} python scripts/check_coverage.py --json coverage.json --min 99 --target 99
